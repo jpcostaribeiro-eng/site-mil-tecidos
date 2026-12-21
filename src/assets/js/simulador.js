@@ -7,6 +7,8 @@ const C = MT.sim, IMG = MT.img;
 
 /* ---------- utilitários ---------- */
 const num = v => { const n = parseFloat(String(v ?? "").replace(/\s/g,"").replace(",", ".")); return isFinite(n) && n > 0 ? n : 0; };
+// medida em metros; aceita 3,20 · 3.20 · 3m20 e entende 320 como centímetros
+const med = v => { const m = String(v ?? "").match(/^\s*(\d+)\s*m\s*(\d{1,2})\s*$/i); const n = m ? +m[1] + +m[2].padEnd(2, "0") / 100 : num(v); return n >= 30 ? n / 100 : n; };
 const up10 = v => Math.ceil(v * 10 - 1e-9) / 10;
 const brl = v => v.toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
 const fm = v => v.toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2}) + " m";
@@ -25,7 +27,7 @@ function escolherTrilho(s){
   const atual = C.trilhos[s.trilho] || {};
   const cand = Object.keys(C.trilhos).filter(k => trilhoOk(k, s)).sort((a, b) => {
     const A = C.trilhos[a], B = C.trilhos[b];
-    return ((A.tipo !== atual.tipo) - (B.tipo !== atual.tipo)) || (A.canais - B.canais) || (A.preco - B.preco);
+    return ((A.tipo !== atual.tipo) - (B.tipo !== atual.tipo)) || (A.canais - B.canais) || ((A.preco || 0) - (B.preco || 0));
   });
   if (!cand.length) return null;
   const antes = s.trilho; s.trilho = cand[0];
@@ -41,8 +43,9 @@ function metros(cw, ch, fator, rolo){
 
 function calcular(s){
   const r = {avisos: [], linhas: []};
-  const W = num(s.W), H = num(s.H); let jw = num(s.jw), jh = num(s.jh);
+  const W = med(s.W), H = med(s.H); let jw = med(s.jw), jh = med(s.jh);
   if (!W || !H || !jw || !jh) { r.ok = false; return r; }
+  if ([s.W, s.H, s.jw, s.jh].some(v => num(v) >= 30)) r.avisos.push({t:"Entendemos as medidas em centímetros e convertemos para metros. Confira no desenho."});
   if (W > 20 || H > 8) r.avisos.push({e:1, t:"Confira as medidas: elas devem estar em metros (ex.: 3,20)."});
   if (jw > W){ r.avisos.push({e:1, t:"A janela está mais larga que a parede. Usamos a largura da parede."}); jw = W; }
   if (jh > H){ r.avisos.push({e:1, t:"A janela está mais alta que a parede. Usamos a altura da parede."}); jh = H; }
@@ -102,7 +105,7 @@ function resumoTexto(s, r){
     `Tecido: ${r.tec.nome} (${C.cores[s.cor].nome}) · cerca de ${fm(r.metros)}`,
     `Forro: ${r.forro.nome}${r.metrosForro ? " · " + fm(r.metrosForro) : ""}`,
     `Barra: ${r.barra.nome}`,
-    `${r.tr.nome} · ${fm(r.trilhoM)} · fixação no ${s.fixacao}`,
+    `${r.tr.nome} · ${fm(r.trilhoM)} · fixação ${s.fixacao === "parede" ? "na parede" : "no teto"}`,
     `Instalação: ${s.inst ? "sim" : "não"} · Medição no local: ${s.medicao ? "sim" : "não"}`
   ];
   return L;
@@ -125,7 +128,7 @@ function qsDe(s){
   const qs = q.toString();
   return qs ? "?" + qs : "";
 }
-const linkSim = s => new URL(MT.root + "orcamento.html" + qsDe(s), location.href).href;
+const linkSim = s => location.protocol === "file:" ? "" : new URL(MT.root + "orcamento.html" + qsDe(s), location.href).href;
 
 /* ---------- desenho ---------- */
 function shade(hex, amt){
@@ -224,7 +227,7 @@ function desenhar(s, r, abertura){
  ${hasTx ? `<rect x="${x0 - 2}" y="${cTop}" width="${cw + 4}" height="${cBot - cTop + fs}" fill="url(#${id}tx)"/>` : ""}
  ${linenNoise ? `<rect x="${x0 - 2}" y="${cTop}" width="${cw + 4}" height="${cBot - cTop + fs}" fill="${claro}" filter="url(#${id}noise)"/>` : ""}
  <rect x="${x0 - 2}" y="${cTop}" width="${cw + 4}" height="${cBot - cTop + fs}" fill="url(#${id}sheen)"/>
- ${r.barra.preco ? `<rect x="${x0 - 2}" y="${cBot - fs * (s.barra === "soutache-especial" ? 1.6 : 1.1)}" width="${cw + 4}" height="${fs * .14}" fill="${escuro}" fill-opacity=".55"/>` : ""}
+ ${s.barra !== "simples" ? `<rect x="${x0 - 2}" y="${cBot - fs * (s.barra === "soutache-especial" ? 1.6 : 1.1)}" width="${cw + 4}" height="${fs * .14}" fill="${escuro}" fill-opacity=".55"/>` : ""}
 </g>`;
 
   // trilho / varão
@@ -368,11 +371,11 @@ function montar(root){
       2: `${C.modelos[s.modelo].nome} · ${s.cob === "parede" ? "parede inteira" : "janela + sobra"} · ${s.alt === "chao" ? "teto ao chão" : "só a janela"}`,
       3: `${C.tecidos[s.tecido].nome} · ${C.cores[s.cor].nome}`,
       4: `${C.forros[s.forro].nome} · barra ${C.barras[s.barra].nome.toLowerCase()}`,
-      5: `${C.trilhos[s.trilho].nome} · no ${s.fixacao}`,
+      5: `${C.trilhos[s.trilho].nome} · ${s.fixacao === "parede" ? "na parede" : "no teto"}`,
       6: `${s.inst ? "Com" : "Sem"} instalação · ${clampQ(s.qtd)} cortina${clampQ(s.qtd) > 1 ? "s" : ""}`
     };
     Object.entries(sum).forEach(([k, v]) => { const el = $(`[data-sum="${k}"]`); if (el) el.textContent = v; });
-    ["W","H","jw","jh"].forEach(k => form.querySelector(`[name="${k}"]`).setAttribute("aria-invalid", num(s[k]) ? "false" : "true"));
+    ["W","H","jw","jh"].forEach(k => form.querySelector(`[name="${k}"]`).setAttribute("aria-invalid", med(s[k]) ? "false" : "true"));
 
     if (!r.ok){
       $("[data-svg]").innerHTML = `<div style="aspect-ratio:4/3;display:grid;place-items:center;color:var(--muted);padding:20px;text-align:center">Preencha as medidas da parede e da janela para ver o desenho.</div>`;
@@ -403,11 +406,11 @@ function montar(root){
 
   function mensagem(s, r){
     return ["Olá, Mil Tecidos! Fiz uma simulação de cortina no site:", "",
-      ...resumoTexto(s, r).map(l => "• " + l),
-      `• Quantidade: ${r.qtd}`,
-      r.mostrar ? `• Estimativa do site: ${brl(r.total)}` : "",
-      "", "Link da simulação: " + linkSim(s),
-      "Podem me passar valores e prazo?"].filter(x => x !== "").join("\n");
+      ...resumoTexto(s, r).map(l => "- " + l),
+      `- Quantidade: ${r.qtd}`,
+      r.mostrar ? `- Estimativa do site: ${brl(r.total)}` : null,
+      linkSim(s) ? "- Simulação: " + linkSim(s) : null,
+      "", "Podem me passar valores e prazo?"].filter(x => x !== null).join("\n");
   }
 
   form.addEventListener("input", e => {
@@ -429,11 +432,11 @@ function montar(root){
 
   root.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => {
     const r = root._r; if (!r){ MT.toast("Preencha as medidas primeiro."); return; }
-    MT.quote.add({tipo:"cortina", id:"sim-" + Date.now(), nome:`Cortina ${r.mod.nome} · ${s.ambiente}`, img:(MT.simImgs[s.tecido] || {}).img || null,
-      detalhes: resumoTexto(s, r), valor: r.mostrar ? r.unit : null, qtd: r.qtd, link: linkSim(s)});
+    MT.quote.add({tipo:"cortina", id:"sim" + qsDe(Object.assign({}, s, {qtd: C.padrao.qtd})), nome:`Cortina ${r.mod.nome} · ${s.ambiente}`, img:(MT.simImgs[s.tecido] || {}).img || null,
+      detalhes: resumoTexto(s, r), valor: r.mostrar ? r.unit : null, qtd: r.qtd, link: linkSim(Object.assign({}, s, {qtd: C.padrao.qtd}))});
   }));
   $("[data-copy]").addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(linkSim(s)); MT.toast("Link da simulação copiado."); }
+    try { await navigator.clipboard.writeText(linkSim(s) || location.href); MT.toast("Link da simulação copiado."); }
     catch(e){ MT.toast("Não foi possível copiar. Copie o endereço da barra do navegador."); }
   });
   $("[data-print]").addEventListener("click", () => window.print());
@@ -466,10 +469,10 @@ function rapido(el){
   function upd(){
     s.W = el.querySelector('[name="qW"]').value; s.H = el.querySelector('[name="qH"]').value;
     s.tecido = el.querySelector('[name="qT"]').value;
-    s.jw = String(Math.min(num(s.W) || 1.5, num(C.padrao.jw))).replace(".", ",");
+    s.jw = String(Math.min(med(s.W) || 1.5, num(C.padrao.jw))).replace(".", ",");
     const r = calcular(Object.assign({}, s, {cob: "parede", inst: false}));
     out.textContent = r.ok ? (C.mostrarPrecos ? brl(r.unit) : "≈ " + fm(r.metros)) : "–";
-    const q = new URLSearchParams({W: s.W, H: s.H, tecido: s.tecido, cob: "parede"});
+    const q = new URLSearchParams({W: s.W, H: s.H, jw: s.jw, tecido: s.tecido, cob: "parede"});
     go.href = MT.root + "orcamento.html?" + q + "#simulador";
   }
   el.addEventListener("input", upd); upd();
@@ -477,7 +480,7 @@ function rapido(el){
     const full = document.querySelector("[data-simulador]");
     if (!full || !full._set) return;
     ev.preventDefault();
-    full._set({W: s.W, H: s.H, tecido: s.tecido, cob: "parede"});
+    full._set({W: s.W, H: s.H, jw: s.jw, tecido: s.tecido, cob: "parede"});
     const d = full.querySelector('[data-step="3"]'); if (d) d.open = true;
     document.getElementById("simulador").scrollIntoView({behavior: "smooth"});
   });

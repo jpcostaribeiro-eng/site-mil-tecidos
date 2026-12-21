@@ -10,12 +10,25 @@ const brl = v => v.toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
 const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 MT.wa = msg => `https://wa.me/${L.whatsapp}?text=${encodeURIComponent(msg)}`;
+// abre o WhatsApp em outra aba; se o navegador bloquear (comum dentro do Instagram/Facebook), abre na mesma
+MT.abrirWa = msg => {
+  const url = MT.wa(msg), w = window.open(url, "_blank");
+  if (w) { try { w.opener = null; } catch(e){} } else location.href = url;
+};
+async function copiar(txt){
+  try { await navigator.clipboard.writeText(txt); return true; } catch(e){}
+  const a = document.createElement("textarea"); a.value = txt; a.style.cssText = "position:fixed;opacity:0";
+  (document.querySelector("dialog[open]") || document.body).appendChild(a); a.select();
+  let ok = false; try { ok = document.execCommand("copy"); } catch(e){} a.remove(); return ok;
+}
 
 /* ---------- avisos (toast) ---------- */
 let tt;
 MT.toast = (msg, acao) => {
   let t = $(".toast");
-  if (!t){ t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+  if (!t){ t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); }
+  // com uma gaveta aberta, o aviso precisa ficar dentro dela para aparecer na frente
+  const pai = $("dialog[open]") || document.body; if (t.parentNode !== pai) pai.appendChild(t);
   t.innerHTML = esc(msg) + (acao ? ` <button type="button">${esc(acao.t)}</button>` : "");
   if (acao) t.querySelector("button").onclick = () => { acao.f(); t.classList.remove("is-on"); };
   t.classList.add("is-on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("is-on"), 4200);
@@ -24,39 +37,69 @@ MT.toast = (msg, acao) => {
 /* ---------- lista de orçamento (salva no navegador) ---------- */
 const KEY = "mt-orcamento-v1";
 const store = {
-  get(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return this._mem || []; } },
-  set(v){ this._mem = v; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch(e){} }
+  get(){
+    if (this._mem) return this._mem; // navegador não deixa salvar: vale só nesta página
+    try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v : []; } catch(e){ return []; }
+  },
+  set(v){ try { localStorage.setItem(KEY, JSON.stringify(v)); this._mem = null; } catch(e){ this._mem = v; } }
 };
+// tecido é vendido a metro (aceita 2,5); o resto é por unidade
+const aMetro = it => it.cat === "Tecidos";
+function lerQtd(v, metro){
+  const n = parseFloat(String(v).replace(",", ".")) || 1;
+  return metro ? Math.min(999, Math.max(.5, Math.round(n * 10) / 10)) : Math.min(999, Math.max(1, Math.floor(n)));
+}
+const fmtQtd = n => Number(n || 1).toLocaleString("pt-BR");
+const LIMITE = 6500; // tamanho do texto no link: acima disso o pedido vai copiado para colar
 MT.quote = {
   list: () => store.get(),
   add(item){
-    const l = store.get(), ex = item.tipo === "produto" && l.find(i => i.id === item.id);
-    if (ex) ex.qtd = (ex.qtd || 1) + (item.qtd || 1); else l.push(Object.assign({qtd: 1}, item));
+    const l = store.get(), ex = l.find(i => i.id === item.id);
+    if (ex) ex.qtd = lerQtd((ex.qtd || 1) + (item.qtd || 1), aMetro(ex)); else l.push(Object.assign({qtd: 1}, item));
     store.set(l); sync();
     MT.toast(`${item.nome} entrou no seu orçamento.`, {t: "Ver lista", f: abrirLista});
   },
-  qty(i, d){ const l = store.get(); if (!l[i]) return; l[i].qtd = Math.max(1, (l[i].qtd || 1) + d); store.set(l); sync(); },
+  qty(i, d){ const l = store.get(); if (!l[i]) return; l[i].qtd = lerQtd(Math.max(1, (l[i].qtd || 1) + d), aMetro(l[i])); store.set(l); sync(); },
   rm(i){ const l = store.get(); l.splice(i, 1); store.set(l); sync(); },
   clear(){ store.set([]); sync(); },
-  mensagem(extra = {}){
+  /* nivel 0: tudo · 1: sem link de produto · 2: sem links · 3: detalhes numa linha só */
+  mensagem(extra = {}, nivel = 0){
     const l = store.get(); let total = 0, temValor = false;
     const linhas = ["Olá, Mil Tecidos! Montei este pedido de orçamento pelo site:", ""];
     l.forEach((it, n) => {
-      linhas.push(`${n + 1}) ${it.nome}${it.qtd > 1 ? ` (${it.qtd}x)` : ""}`);
-      (it.detalhes || []).forEach(d => linhas.push("   • " + d));
-      if (it.valor){ temValor = true; total += it.valor * it.qtd; linhas.push(`   • Estimativa: ${brl(it.valor * it.qtd)}`); }
-      if (it.link) linhas.push(`   • ${it.tipo === "cortina" ? "Simulação" : "Link"}: ${it.link}`);
+      const q = aMetro(it) ? `: ${fmtQtd(it.qtd)} m` : it.qtd > 1 ? ` (${fmtQtd(it.qtd)}x)` : "";
+      linhas.push(`${n + 1}) ${it.nome}${q}`);
+      const det = it.detalhes || [];
+      if (nivel >= 3 && det.length) linhas.push(det.join("; ")); else det.forEach(d => linhas.push("- " + d));
+      if (it.valor){ temValor = true; total += it.valor * it.qtd; linhas.push(`- Estimativa: ${brl(it.valor * it.qtd)}`); }
+      const cortina = it.tipo === "cortina";
+      if (/^https?:/.test(it.link || "") && (nivel === 0 || (nivel === 1 && cortina))) linhas.push(`- ${cortina ? "Simulação" : "Link"}: ${it.link}`);
+      if (det.length) linhas.push("");
     });
-    if (temValor) linhas.push("", `Estimativa das cortinas (simulador): ${brl(total)}`);
-    if (extra.nome || extra.bairro) linhas.push("", `Nome: ${extra.nome || "-"}` + (extra.bairro ? ` · Bairro: ${extra.bairro}` : ""));
-    if (extra.obs) linhas.push(`Observações: ${extra.obs}`);
+    if (linhas[linhas.length - 1] !== "") linhas.push("");
+    if (temValor) linhas.push(`Estimativa das cortinas (simulador): ${brl(total)}`, "");
+    const nome = (extra.nome || "").trim(), bairro = (extra.bairro || "").trim(), obs = (extra.obs || "").trim();
+    if (nome) linhas.push(`Nome: ${nome}`);
+    if (bairro) linhas.push(`Bairro: ${bairro}`);
+    if (obs) linhas.push(`Observações: ${obs}`);
+    if (nome || bairro || obs) linhas.push("");
+    linhas.push("Podem me passar valores e prazo?");
     return linhas.join("\n");
+  },
+  /* escolhe a versão mais completa que cabe no link; se nenhuma couber, o pedido vai copiado para colar */
+  paraWhatsApp(extra){
+    for (let nivel = 0; nivel <= 3; nivel++){
+      const texto = this.mensagem(extra, nivel);
+      if (encodeURIComponent(texto).length <= LIMITE) return {texto};
+    }
+    return {texto: `Olá, Mil Tecidos! Montei no site um pedido de orçamento com ${store.get().length} itens. Vou colar a lista aqui:`, colar: this.mensagem(extra, 2)};
   }
 };
 function sync(){
-  const n = store.get().reduce((a, i) => a + (i.qtd || 1), 0);
+  const n = store.get().reduce((a, i) => a + (aMetro(i) ? 1 : i.qtd || 1), 0);
   $$("[data-qcount]").forEach(el => { el.textContent = n; el.dataset.n = n; });
   renderLista();
+  atualizarEnvio();
 }
 
 /* gaveta da lista */
@@ -65,13 +108,13 @@ function renderLista(){
   const l = store.get();
   $("#lista-foot").hidden = !l.length;
   if (!l.length){
-    box.innerHTML = `<div class="qempty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><use href="#i-list"/></svg><p><b>Sua lista está vazia.</b></p><p class="small">Adicione produtos do catálogo ou monte sua cortina no simulador.</p><p style="margin-top:16px"><a class="btn btn--sm" href="${MT.root}orcamento.html#simulador">Simular cortina</a></p></div>`;
+    box.innerHTML = `<div class="qempty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><use href="#i-list"/></svg><p><b>Sua lista está vazia.</b></p><p class="small">Adicione produtos do catálogo ou monte sua cortina no simulador.</p><p style="margin-top:16px"><a class="btn btn--sm" href="${MT.root}orcamento.html#simulador">Montar cortina</a></p></div>`;
     return;
   }
   box.innerHTML = l.map((it, i) => `<div class="qitem">
     ${it.img ? `<img src="${esc(MT.img(it.img))}" alt="" loading="lazy">` : `<span class="qitem__ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><use href="#i-curtain"/></svg></span>`}
     <div><b>${esc(it.nome)}</b>${it.cat ? `<small>${esc(it.cat)}</small>` : ""}${(it.detalhes || []).slice(3, 5).map(d => `<small>${esc(d)}</small>`).join("")}
-      <div class="qitem__qty"><button type="button" data-qq="${i}" data-d="-1" aria-label="Menos">−</button><span>${it.qtd}</span><button type="button" data-qq="${i}" data-d="1" aria-label="Mais">+</button></div></div>
+      <div class="qitem__qty"><button type="button" data-qq="${i}" data-d="-1" aria-label="Menos">−</button><span>${fmtQtd(it.qtd)}${aMetro(it) ? " m" : ""}</span><button type="button" data-qq="${i}" data-d="1" aria-label="Mais">+</button></div></div>
     <div style="text-align:right">${it.valor ? `<b style="font-family:var(--display)">${brl(it.valor * it.qtd)}</b>` : ""}<button type="button" class="qitem__rm" data-rm="${i}">remover</button></div>
   </div>`).join("");
 }
@@ -88,29 +131,45 @@ document.addEventListener("click", e => {
   if (add){
     e.preventDefault();
     const d = add.dataset, qi = d.qtyFrom ? $(d.qtyFrom) : null;
-    MT.quote.add({tipo:"produto", id:d.id, nome:d.nome, cat:d.cat, img:d.img, qtd: qi ? Math.max(1, parseInt(qi.value) || 1) : 1, link: d.url ? new URL(d.url, location.href).href : ""});
+    MT.quote.add({tipo:"produto", id:d.id, nome:d.nome, cat:d.cat, img:d.img, qtd: qi ? lerQtd(qi.value, d.cat === "Tecidos") : 1, link: d.url ? new URL(d.url, location.href).href : ""});
     add.classList.add("is-added"); setTimeout(() => add.classList.remove("is-added"), 1400);
     return;
   }
   const dlgClose = t.closest("[data-close]"); if (dlgClose){ dlgClose.closest("dialog").close(); return; }
   const step = t.closest("[data-step-qty]");
-  if (step){ const i = $(step.dataset.target); i.value = Math.max(1, (parseInt(i.value) || 1) + +step.dataset.stepQty); return; }
+  if (step){ const i = $(step.dataset.target); const m = "metro" in i.dataset; i.value = fmtQtd(lerQtd(Math.max(1, lerQtd(i.value, m) + +step.dataset.stepQty), m)); return; }
 });
 // fechar dialog clicando no fundo
 document.addEventListener("click", e => { if (e.target.tagName === "DIALOG" && !e.target.classList.contains("lightbox")) e.target.close(); });
 
-const envio = $("#lista-form");
-if (envio){
-  envio.addEventListener("submit", e => {
-    e.preventDefault();
-    const f = Object.fromEntries(new FormData(envio));
-    window.open(MT.wa(MT.quote.mensagem(f)), "_blank", "noopener");
-  });
-  $("#lista-email")?.addEventListener("click", () => {
-    const f = Object.fromEntries(new FormData(envio));
-    location.href = `mailto:${L.email}?subject=${encodeURIComponent("Pedido de orçamento pelo site")}&body=${encodeURIComponent(MT.quote.mensagem(f))}`;
-  });
+/* envio da lista: um link de verdade para o WhatsApp, sempre com o pedido atual */
+const envio = $("#lista-foot"), envioWa = $("#lista-wa");
+const dadosEnvio = () => envio ? Object.fromEntries(new FormData(envio)) : {};
+function atualizarEnvio(){
+  if (!envioWa) return {};
+  const p = MT.quote.paraWhatsApp(dadosEnvio());
+  envioWa.href = MT.wa(p.texto);
+  return p;
 }
+if (envio){
+  envio.addEventListener("submit", e => e.preventDefault());
+  envio.addEventListener("input", atualizarEnvio);
+  envioWa.addEventListener("click", () => {
+    const p = atualizarEnvio();
+    if (p.colar) copiar(p.colar).then(ok => MT.toast(ok ? "Lista grande: copiamos o pedido. Cole na conversa do WhatsApp." : "Lista grande: toque em “Copiar pedido” e cole no WhatsApp."));
+    else MT.toast("Abrimos o WhatsApp com o seu pedido. Falta só tocar em enviar.");
+  });
+  $("#lista-email").addEventListener("click", () => {
+    const corpo = MT.quote.mensagem(dadosEnvio(), 2).replace(/\n/g, "\r\n");
+    location.href = `mailto:${L.email}?subject=${encodeURIComponent("Pedido de orçamento pelo site")}&body=${encodeURIComponent(corpo)}`;
+  });
+  $("#lista-copiar").addEventListener("click", async () => MT.toast(await copiar(MT.quote.mensagem(dadosEnvio())) ? "Pedido copiado." : "Não foi possível copiar neste navegador."));
+}
+// outra aba, botão voltar ou página pré-carregada: mostra sempre a lista atual
+addEventListener("storage", e => { if (e.key === KEY || e.key === null) sync(); });
+addEventListener("pageshow", e => { if (e.persisted) sync(); });
+document.addEventListener("prerenderingchange", () => sync());
+document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
 
 /* ---------- cabeçalho, menu e estação ---------- */
 const header = $(".header");
@@ -219,7 +278,7 @@ $$("[data-form-wa]").forEach(f => f.addEventListener("submit", e => {
   e.preventDefault();
   const d = Object.fromEntries(new FormData(f));
   const msg = [`Olá, Mil Tecidos! Sou ${d.nome || ""}.`, d.assunto ? `Assunto: ${d.assunto}` : "", d.mensagem || ""].filter(Boolean).join("\n");
-  window.open(MT.wa(msg), "_blank", "noopener");
+  MT.abrirWa(msg);
 }));
 
 /* ---------- links de WhatsApp com mensagem ---------- */

@@ -5,9 +5,9 @@ Mil Tecidos · gerador do site estático.
 Uso:  python build.py        → gera a pasta dist/ pronta para publicar.
 Edite os dados em src/dados/*.json e rode de novo. Não precisa instalar nada.
 """
-import datetime, hashlib, html, json, shutil
+import datetime, hashlib, html, json, re, shutil
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 ROOT = Path(__file__).resolve().parent
 SRC, DIST = ROOT / "src", ROOT / "dist"
@@ -20,7 +20,7 @@ DOM = LOJA["dominio"].rstrip("/")
 
 def e(s): return html.escape(str(s), quote=True)
 def img(p): return p if p.startswith(("http", "data:")) else BASE + p
-def wa(msg): return f"https://wa.me/{LOJA['whatsapp']}?" + urlencode({"text": msg})
+def wa(msg): return f"https://wa.me/{LOJA['whatsapp']}?" + urlencode({"text": msg}, quote_via=quote)
 def sim_url(r, params): return f"{r}orcamento.html?{urlencode(params)}#simulador"
 
 CAT_LABEL = {"modelos": "Cortinas sob medida", "acabamentos": "Cortinas sob medida", "prontas": "Cortinas prontas",
@@ -161,8 +161,8 @@ def dialogs(r):
   <form class="drawer__foot" id="lista-foot" hidden>
     <div class="sgrid"><label class="field"><span>Seu nome</span><span class="input"><input name="nome" autocomplete="name"></span></label><label class="field"><span>Bairro</span><span class="input"><input name="bairro"></span></label></div>
     <label class="field"><span>Observações</span><textarea class="textarea" name="obs" style="min-height:64px" placeholder="Ex.: prefiro tons claros, preciso para março"></textarea></label>
-    <button class="btn btn--wa" type="submit">{ic("wa")} Enviar orçamento pelo WhatsApp</button>
-    <div style="display:flex;justify-content:space-between;font-size:.85rem"><button type="button" id="lista-email" class="red">Enviar por e-mail</button><button type="button" class="muted" data-clear>Limpar lista</button></div>
+    <a class="btn btn--wa" id="lista-wa" href="{wa('Olá! Quero fazer um orçamento.')}" target="_blank" rel="noopener">{ic("wa")} Enviar orçamento pelo WhatsApp</a>
+    <div style="display:flex;justify-content:space-between;font-size:.85rem"><button type="button" id="lista-email" class="red">Enviar por e-mail</button><button type="button" id="lista-copiar" class="red">Copiar pedido</button><button type="button" class="muted" data-clear>Limpar lista</button></div>
   </form>
 </dialog>
 <a class="fab" href="{wa('Olá! Vim pelo site da Mil Tecidos e gostaria de um atendimento.')}" target="_blank" rel="noopener" aria-label="Falar com a Mil Tecidos no WhatsApp">{ic("wa")}</a>"""
@@ -814,7 +814,7 @@ def produto(ck, it):
     {extra}
     <div class="pdp__box">
       <div class="pdp__row">
-        <div class="qty"><button type="button" data-step-qty="-1" data-target="#qtd" aria-label="Menos">−</button><input id="qtd" value="1" inputmode="numeric" aria-label="Quantidade"><button type="button" data-step-qty="1" data-target="#qtd" aria-label="Mais">+</button></div>
+        <div class="qty"><button type="button" data-step-qty="-1" data-target="#qtd" aria-label="Menos">−</button>{'<input id="qtd" value="1" inputmode="decimal" data-metro aria-label="Quantidade em metros"><span class="qty__un">m</span>' if ck == "tecidos" else '<input id="qtd" value="1" inputmode="numeric" aria-label="Quantidade">'}<button type="button" data-step-qty="1" data-target="#qtd" aria-label="Mais">+</button></div>
         <button type="button" class="btn" style="flex:1" data-add-produto data-id="{it['id']}" data-nome="{e(it['nome'])}" data-cat="{e(cat_nome)}" data-img="{it['img']}" data-url="{it['id']}.html" data-qty-from="#qtd">{ic("plus")} Adicionar ao orçamento</button>
       </div>
       {simbtn}
@@ -905,6 +905,14 @@ ExpiresByType image/svg+xml "access plus 1 month"
 </IfModule>
 """
 
+def conferir_ids():
+    """Para o build se o JavaScript procurar um #id que não existe na página (era o defeito do botão da lista)."""
+    js = (DIST / "assets/js/app.js").read_text(encoding="utf-8")
+    pag = (DIST / "index.html").read_text(encoding="utf-8")
+    falta = [i for i in sorted(set(re.findall(r'\$\("#([\w-]+)"\)', js))) if i != "lightbox" and f'id="{i}"' not in pag]
+    if falta:
+        raise SystemExit("ERRO: o app.js usa ids que não existem na página: " + ", ".join(falta))
+
 # ------------------------------------------------------------------ build
 def build():
     if DIST.exists():
@@ -928,6 +936,7 @@ def build():
     (DIST / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {DOM}/sitemap.xml\n", encoding="utf-8")
     urls = "".join(f"<url><loc>{DOM}/{'' if p == 'index.html' else p}</loc><lastmod>{HOJE.isoformat()}</lastmod></url>" for p in PAGES if p != "404.html")
     (DIST / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>', encoding="utf-8")
+    conferir_ids()
     print(f"OK: {len(PAGES)} páginas em {DIST}")
 
 if __name__ == "__main__":
