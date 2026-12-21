@@ -762,7 +762,7 @@ def nao_encontrada():
     body = f"""<section class="section"><div class="wrap wrap--narrow" style="text-align:center">
   <span class="eyebrow eyebrow--plain">Erro 404</span><h1 class="h-xl" style="margin:12px 0 16px">Essa página saiu do varão</h1>
   <p class="lead" style="margin-inline:auto">Não encontramos o endereço. Tente a busca ou volte para o início.</p>
-  <div class="phero__ctas" style="justify-content:center"><a class="btn" href="/index.html">Ir para o início</a><button type="button" class="btn btn--ghost" data-open-busca>{ic("search")} Buscar no site</button></div>
+  <div class="phero__ctas" style="justify-content:center"><a class="btn" href="index.html">Ir para o início</a><button type="button" class="btn btn--ghost" data-open-busca>{ic("search")} Buscar no site</button></div>
 </div></section>"""
     page("404.html", "Página não encontrada", "Página não encontrada.", body, noindex=True)
 
@@ -923,8 +923,8 @@ def build():
     (DIST / ".htaccess").write_text(HTACCESS, encoding="utf-8")
     (DIST / "_redirects").write_text("\n".join(f"{a} {b} 301" for a, b in REDIRECTS) + "\n", encoding="utf-8")
     (DIST / "favicon.svg").write_text(favicon(), encoding="utf-8")
-    (DIST / "site.webmanifest").write_text(json.dumps({"name": "Mil Tecidos", "short_name": "Mil Tecidos", "start_url": "/", "display": "standalone",
-        "background_color": "#ffffff", "theme_color": "#dc1f27", "icons": [{"src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml"}]}, ensure_ascii=False), encoding="utf-8")
+    (DIST / "site.webmanifest").write_text(json.dumps({"name": "Mil Tecidos", "short_name": "Mil Tecidos", "start_url": "./", "display": "standalone",
+        "background_color": "#ffffff", "theme_color": "#dc1f27", "icons": [{"src": "favicon.svg", "sizes": "any", "type": "image/svg+xml"}]}, ensure_ascii=False), encoding="utf-8")
     (DIST / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {DOM}/sitemap.xml\n", encoding="utf-8")
     urls = "".join(f"<url><loc>{DOM}/{'' if p == 'index.html' else p}</loc><lastmod>{HOJE.isoformat()}</lastmod></url>" for p in PAGES if p != "404.html")
     (DIST / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>', encoding="utf-8")
