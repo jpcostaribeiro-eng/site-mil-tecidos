@@ -1,0 +1,105 @@
+{
+  "_leia": "Regras do simulador. A loja não mostra preços: o cliente monta a cortina e envia pelo WhatsApp. (Para mostrar valores um dia: adicione \"preco\" em cada item e mude mostrarPrecos para true.)",
+  "mostrarPrecos": false,
+  "sobraLateral": 0.2,
+  "sobraVertical": 0.2,
+  "folgaChao": 0.01,
+  "peitoril": 1.0,
+  "bainhasLaterais": 0.3,
+  "cabecoteEBarra": 0.3,
+  "tecidos": {
+    "voil-liso": {"nome": "Voil Liso", "tipo": "voil", "rolo": 2.8, "opac": 0.3},
+    "voil-glace": {"nome": "Voil Glacê", "tipo": "voil", "rolo": 2.8, "opac": 0.28},
+    "voil-suico": {"nome": "Voil Suíço", "tipo": "voil", "rolo": 2.8, "opac": 0.4},
+    "voil-trabalhado": {"nome": "Voil Trabalhado", "tipo": "listrado", "rolo": 2.8, "opac": 0.45},
+    "voil-bordado": {"nome": "Voil Bordado", "tipo": "bordado", "rolo": 2.8, "opac": 0.42},
+    "linho-sintetico": {"nome": "Linho Sintético", "tipo": "linho", "rolo": 2.8, "opac": 0.72},
+    "jacquard": {"nome": "Jacquard", "tipo": "jacquard", "rolo": 2.8, "opac": 0.88},
+    "tecido-decoracao": {"nome": "Tecido Decoração", "tipo": "liso", "rolo": 1.4, "opac": 0.9},
+    "veludo-decoracao": {"nome": "Veludo Decoração", "tipo": "veludo", "rolo": 1.4, "opac": 0.97},
+    "blackout-70": {"nome": "Blackout 70%", "tipo": "liso", "rolo": 2.8, "opac": 0.97}
+  },
+  "forros": {
+    "nenhum": {"nome": "Sem forro", "desc": "Só o tecido escolhido"},
+    "forro-microfibra": {
+      "nome": "Forro Microfibra",
+      "desc": "Costurado atrás, leve",
+      "tecido": {"rolo": 2.8},
+      "opac": 0.25
+    },
+    "forro-oxford": {
+      "nome": "Forro Oxford",
+      "desc": "Costurado atrás, encorpado",
+      "tecido": {"rolo": 1.5},
+      "opac": 0.35
+    },
+    "blackout-forro": {
+      "nome": "Forrada com Blackout 70%",
+      "desc": "Costurado atrás, escurece",
+      "tecido": {"rolo": 2.8},
+      "opac": 0.9
+    },
+    "blackout-separado": {
+      "nome": "Blackout separado",
+      "desc": "2ª cortina atrás (trilho duplo)",
+      "separado": true,
+      "tecido": {"rolo": 2.8},
+      "opac": 0.97
+    }
+  },
+  "modelos": {
+    "wave": {"nome": "Wave", "desc": "Ondas uniformes", "fator": 2.2, "trilho": "suico", "img": "2025/04/Imagem-do-WhatsApp-de-2025-04-04-as-08.33.24_41c77823.jpg"},
+    "macho": {"nome": "Prega Macho", "desc": "Pregas fundas", "fator": 2.5, "trilho": null, "img": "2025/04/Imagem-do-WhatsApp-de-2025-04-04-as-08.33.46_3cb1493f.jpg"},
+    "americana": {"nome": "Prega Americana", "desc": "Pregas em trio", "fator": 3.0, "trilho": null, "img": "2025/04/Imagem-do-WhatsApp-de-2025-04-04-as-08.34.11_d4aa49df.jpg"},
+    "ilhos": {"nome": "Ilhós", "desc": "Argolas no varão", "fator": 2.0, "trilho": "varao", "img": "2025/03/Ilhos28.jpg"}
+  },
+  "barras": {
+    "simples": {"nome": "Bainha simples"},
+    "palito": {"nome": "Ponta Palito", "img": "2025/04/Imagem-do-WhatsApp-de-2025-04-04-as-08.36.51_61e62975.jpg"},
+    "soutache": {"nome": "Soutache", "img": "2025/04/Imagem-do-WhatsApp-de-2025-04-04-as-08.39.42_074179c0.jpg"},
+    "soutache-especial": {"nome": "Soutache Especial", "img": "2025/04/Imagem-do-WhatsApp-de-2025-04-04-as-08.38.08_0373ee60.jpg"}
+  },
+  "trilhos": {
+    "suico1": {"nome": "Trilho suíço simples", "tipo": "suico", "canais": 1, "img": "2025/03/Trilho-suico-simples.jpg"},
+    "suico2": {"nome": "Trilho suíço duplo", "tipo": "suico", "canais": 2, "img": "2025/03/Trilho-suico-duplo.jpg"},
+    "suico3": {"nome": "Trilho suíço triplo", "tipo": "suico", "canais": 3, "img": "2025/03/Trilho-suico-triplo.jpg"},
+    "varao19": {"nome": "Varão 19 mm", "tipo": "varao", "canais": 1, "img": "2025/03/Kitvaraomedio19mmvarios.jpg"},
+    "varao28": {"nome": "Varão 28 mm", "tipo": "varao", "canais": 1, "img": "2025/03/Kit-varao-grosso-28mm-varios-tamanho.jpg"},
+    "varao19d": {"nome": "Varão duplo 19 mm", "tipo": "varao", "canais": 2, "img": "2025/03/Kit-varao-duplo-19.jpg"},
+    "varao28d": {"nome": "Varão duplo 28 + 19 mm", "tipo": "varao", "canais": 2, "img": "2025/03/Kit-varao-duplo.jpg"}
+  },
+  "cores": {
+    "branco": {"nome": "Branco", "hex": "#f8f7f3"},
+    "offwhite": {"nome": "Off-white", "hex": "#efe7d7"},
+    "perola": {"nome": "Pérola", "hex": "#e4dccf"},
+    "areia": {"nome": "Areia", "hex": "#cfbea2"},
+    "bege": {"nome": "Bege", "hex": "#bfa685"},
+    "fendi": {"nome": "Fendi", "hex": "#a39380"},
+    "cinza": {"nome": "Cinza", "hex": "#a3a19d"},
+    "grafite": {"nome": "Grafite", "hex": "#4d4b49"},
+    "oliva": {"nome": "Verde oliva", "hex": "#8e8b57"},
+    "azul": {"nome": "Azul", "hex": "#5f7a93"},
+    "rose": {"nome": "Rosé", "hex": "#d7b3ab"},
+    "terracota": {"nome": "Terracota", "hex": "#ae6a4d"}
+  },
+  "padrao": {
+    "W": "3,20",
+    "H": "2,60",
+    "jw": "1,50",
+    "jh": "1,20",
+    "modelo": "wave",
+    "cob": "janela",
+    "alt": "chao",
+    "abertura": "central",
+    "tecido": "linho-sintetico",
+    "forro": "nenhum",
+    "barra": "simples",
+    "trilho": "suico1",
+    "fixacao": "teto",
+    "cor": "offwhite",
+    "inst": true,
+    "medicao": false,
+    "qtd": 1,
+    "ambiente": "Sala"
+  }
+}

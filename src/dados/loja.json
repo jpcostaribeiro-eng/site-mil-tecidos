@@ -1,0 +1,30 @@
+{
+  "_leia": "Dados da loja. Troque aqui e rode: python build.py",
+  "nome": "Mil Tecidos",
+  "slogan": "A loja que veste a sua casa",
+  "anoFundacao": 1994,
+  "dominio": "https://www.miltecidos.com.br",
+  "endereco": "Av. República Argentina, 4940",
+  "bairro": "Novo Mundo",
+  "cidade": "Curitiba",
+  "uf": "PR",
+  "telefone": "(41) 3248-5137",
+  "telefoneLink": "+554132485137",
+  "whatsapp": "5541999795137",
+  "whatsappExibicao": "(41) 99979-5137",
+  "email": "vendas@miltecidos.com.br",
+  "instagram": "https://www.instagram.com/mil_tecidos/",
+  "instagramUser": "@mil_tecidos",
+  "facebook": "https://www.facebook.com/miltecidos",
+  "mapa": "https://www.google.com/maps/search/?api=1&query=Mil+Tecidos+Av.+Rep%C3%BAblica+Argentina+4940+Curitiba",
+  "mapaEmbed": "https://maps.google.com/maps?q=Av.%20Rep%C3%BAblica%20Argentina%2C%204940%2C%20Curitiba&t=m&z=15&output=embed",
+  "horarios": [
+    ["Segunda a sexta", "9h às 18h"],
+    ["Sábado", "9h às 13h"],
+    ["Domingo e feriados", "Fechado"]
+  ],
+  "horariosConfirmados": false,
+  "imagensBase": "https://miltecidos.com.br/wp-content/uploads/",
+  "logo": "2025/03/imagem_2025-03-20_104859975.png",
+  "festaJuninaMeses": [4, 5, 6, 7]
+}
