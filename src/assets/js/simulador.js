@@ -7,8 +7,10 @@ const C = MT.sim, IMG = MT.img;
 
 /* ---------- utilitários ---------- */
 const num = v => { const n = parseFloat(String(v ?? "").replace(/\s/g,"").replace(",", ".")); return isFinite(n) && n > 0 ? n : 0; };
-// medida em metros; aceita 3,20 · 3.20 · 3m20 e entende 320 como centímetros
-const med = v => { const m = String(v ?? "").match(/^\s*(\d+)\s*m\s*(\d{1,2})\s*$/i); const n = m ? +m[1] + +m[2].padEnd(2, "0") / 100 : num(v); return n >= 30 ? n / 100 : n; };
+// medida em metros; aceita 3,20 · 3.20 · 3m20 e entende 320 como centímetros e 3200 como milímetros
+const med = v => { const m = String(v ?? "").match(/^\s*(\d+)\s*m\s*(\d{1,2})\s*$/i); const n = m ? +m[1] + +m[2].padEnd(2, "0") / 100 : num(v); return n >= 1000 ? n / 1000 : n >= 30 ? n / 100 : n; };
+const tem = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const MAX_L = 30, MAX_A = 12, MIN = .2; // limites de uma parede de verdade, em metros
 const up10 = v => Math.ceil(v * 10 - 1e-9) / 10;
 const brl = v => v.toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
 const fm = v => v.toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2}) + " m";
@@ -44,8 +46,10 @@ function metros(cw, ch, fator, rolo){
 function calcular(s){
   const r = {avisos: [], linhas: []};
   const W = med(s.W), H = med(s.H); let jw = med(s.jw), jh = med(s.jh);
-  if (!W || !H || !jw || !jh) { r.ok = false; return r; }
-  if ([s.W, s.H, s.jw, s.jh].some(v => num(v) >= 30)) r.avisos.push({t:"Entendemos as medidas em centímetros e convertemos para metros. Confira no desenho."});
+  if (!W || !H || !jw || !jh) { r.ok = false; r.motivo = "Preencha as medidas da parede e da janela para ver o desenho."; return r; }
+  if (W > MAX_L || jw > MAX_L || H > MAX_A || jh > MAX_A) { r.ok = false; r.motivo = "Alguma medida está grande demais. Use metros, por exemplo 3,20."; return r; }
+  if (Math.min(W, H, jw, jh) < MIN) { r.ok = false; r.motivo = "Alguma medida está pequena demais. Use metros, por exemplo 3,20."; return r; }
+  if ([s.W, s.H, s.jw, s.jh].some(v => num(v) >= 30)) r.avisos.push({t:"Convertemos as medidas para metros. Confira no desenho."});
   if (W > 20 || H > 8) r.avisos.push({e:1, t:"Confira as medidas: elas devem estar em metros (ex.: 3,20)."});
   if (jw > W){ r.avisos.push({e:1, t:"A janela está mais larga que a parede. Usamos a largura da parede."}); jw = W; }
   if (jh > H){ r.avisos.push({e:1, t:"A janela está mais alta que a parede. Usamos a altura da parede."}); jh = H; }
@@ -108,14 +112,20 @@ function resumoTexto(s, r){
 }
 
 /* ---------- estado <-> URL ---------- */
+const AMBIENTES = ["Sala","Quarto","Quarto de bebê","Escritório","Cozinha","Varanda","Outro"];
 const KEYS = ["W","H","jw","jh","modelo","cob","alt","abertura","tecido","forro","barra","trilho","fixacao","cor","qtd","ambiente"];
 function lerURL(base){
   const s = Object.assign({}, base), q = new URLSearchParams(location.search);
-  KEYS.forEach(k => { if (q.has(k))s[k] = q.get(k); });
-  ["modelo","tecido","forro","barra","trilho","cor"].forEach(k => {
-    const src = {modelo:C.modelos, tecido:C.tecidos, forro:C.forros, barra:C.barras, trilho:C.trilhos, cor:C.cores}[k];
-    if (!src[s[k]]) s[k] = base[k];
-  });
+  KEYS.forEach(k => { if (q.has(k)) s[k] = q.get(k).slice(0, 40); });
+  // link antigo, cortado ou alterado: o que não existir volta para o padrão
+  Object.entries({modelo:C.modelos, tecido:C.tecidos, forro:C.forros, barra:C.barras, trilho:C.trilhos, cor:C.cores}).forEach(([k, src]) => { if (!tem(src, s[k])) s[k] = base[k]; });
+  Object.entries({cob:["janela","parede"], alt:["chao","janela"], abertura:["central","lateral"], fixacao:["teto","parede"], ambiente:AMBIENTES}).forEach(([k, ok]) => { if (!ok.includes(s[k])) s[k] = base[k]; });
+  s.qtd = clampQ(s.qtd);
+  // veio de um trilho ou varão ("Ver em cortina"): escolhe um modelo que usa ele, em vez de trocar o trilho
+  if (q.has("trilho") && !q.has("modelo") && !trilhoOk(s.trilho, s)){
+    const tipo = C.trilhos[s.trilho].tipo, ms = Object.keys(C.modelos);
+    s.modelo = ms.find(k => C.modelos[k].trilho === tipo) || ms.find(k => !C.modelos[k].trilho) || s.modelo;
+  }
   return s;
 }
 function qsDe(s){
@@ -267,7 +277,7 @@ function montar(root){
   const steps = [
     {n:1, t:"Ambiente e medidas", body:`
       <p class="sstep__hint">Meça a parede de canto a canto e do chão ao teto. <a href="${MT.root}como-medir.html" class="red">Como medir certo</a></p>
-      <div class="field" style="margin-bottom:12px"><span>Ambiente</span><div class="input"><select name="ambiente">${["Sala","Quarto","Quarto de bebê","Escritório","Cozinha","Varanda","Outro"].map(a => `<option>${a}</option>`).join("")}</select></div></div>
+      <label class="field" style="margin-bottom:12px"><span>Ambiente</span><span class="input"><select name="ambiente">${AMBIENTES.map(a => `<option>${a}</option>`).join("")}</select></span></label>
       <div class="sgrid">
         <label class="field"><span>Largura da parede</span><span class="input input--unit" data-unit="m"><input name="W" inputmode="decimal" autocomplete="off"></span></label>
         <label class="field"><span>Altura (chão ao teto)</span><span class="input input--unit" data-unit="m"><input name="H" inputmode="decimal" autocomplete="off"></span></label>
@@ -307,20 +317,21 @@ function montar(root){
     <form class="sim__form" autocomplete="off" onsubmit="return false">
       ${steps.map((st, i) => `<details class="sstep" data-step="${st.n}"${i === 0 ? " open" : ""}><summary><span class="n">${st.n}</span><span><b>${st.t}</b><small data-sum="${st.n}"></small></span></summary><div class="sstep__body">${st.body}${st.n < 6 ? `<button type="button" class="btn btn--dark btn--sm" data-next style="margin-top:16px">Continuar</button>` : ""}</div></details>`).join("")}
     </form>
-    <aside class="sim__aside"><div class="sim__sticky" aria-live="polite">
+    <aside class="sim__aside"><div class="sim__sticky">
+      <div class="print-only" data-print-info></div>
       <div class="preview"><div data-svg></div>
         <div class="preview__ctl"><span>Fechada</span><input type="range" min="0" max="100" value="35" data-open aria-label="Abrir ou fechar a cortina no desenho"><span>Aberta</span></div>
       </div>
       <div class="dims"><div><b data-o="cw">–</b><small>largura</small></div><div><b data-o="ch">–</b><small>altura</small></div><div><b data-o="m">–</b><small>de tecido (aprox.)</small></div></div>
       ${mostrar ? `<table class="lines"><tbody data-lines></tbody></table>
       <div class="total"><span data-o="tl">Estimativa</span><b data-o="total">–</b></div>` : ""}
-      <div class="alerts" data-alerts></div>
+      <div class="alerts" data-alerts role="status"></div>
       <div class="sim__actions">
         <a class="btn btn--wa" data-wa target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><use href="#i-wa"/></svg> Enviar para a loja pelo WhatsApp</a>
         <button type="button" class="btn btn--ghost" data-add><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg> Adicionar à minha lista</button>
-        <div style="display:flex;gap:16px;justify-content:center;font-size:.85rem"><button type="button" class="red" data-copy>Copiar link</button><button type="button" class="red" data-print>Imprimir resumo</button></div>
+        <div class="sim__links"><button type="button" class="red" data-copy>Copiar link</button><button type="button" class="red" data-print>Imprimir resumo</button></div>
       </div>
-      ${mostrar ? "" : `<h3 class="sim__h">Resumo da sua cortina</h3><table class="lines lines--resumo"><tbody data-lines></tbody></table>`}
+      ${mostrar ? "" : `<h2 class="sim__h">Resumo da sua cortina</h2><table class="lines lines--resumo"><tbody data-lines></tbody></table>`}
       <p class="sim__note">Sem compromisso. Quem atender confere as medidas com você e passa valores e prazo pelo WhatsApp. Use a lista para juntar várias cortinas e produtos num pedido só.</p>
     </div></aside>
   </div>
@@ -361,7 +372,7 @@ function montar(root){
 
     // resumos das etapas
     const sum = {
-      1: r.ok ? `${s.ambiente} · parede ${fm(r.W)} × ${fm(r.H)} · janela ${fm(r.jw)} × ${fm(r.jh)}` : "Preencha as medidas",
+      1: r.ok ? `${s.ambiente} · parede ${fm(r.W)} × ${fm(r.H)} · janela ${fm(r.jw)} × ${fm(r.jh)}` : "Confira as medidas",
       2: `${C.modelos[s.modelo].nome} · ${s.cob === "parede" ? "parede inteira" : "janela + sobra"} · ${s.alt === "chao" ? "teto ao chão" : "só a janela"}`,
       3: `${C.tecidos[s.tecido].nome} · ${C.cores[s.cor].nome}`,
       4: `${C.forros[s.forro].nome} · barra ${C.barras[s.barra].nome.toLowerCase()}`,
@@ -369,16 +380,17 @@ function montar(root){
       6: `${clampQ(s.qtd)} cortina${clampQ(s.qtd) > 1 ? "s" : ""}`
     };
     Object.entries(sum).forEach(([k, v]) => { const el = $(`[data-sum="${k}"]`); if (el) el.textContent = v; });
-    ["W","H","jw","jh"].forEach(k => form.querySelector(`[name="${k}"]`).setAttribute("aria-invalid", med(s[k]) ? "false" : "true"));
+    ["W","H","jw","jh"].forEach(k => form.querySelector(`[name="${k}"]`).setAttribute("aria-invalid", med(s[k]) >= MIN && med(s[k]) <= (k === "H" || k === "jh" ? MAX_A : MAX_L) ? "false" : "true"));
 
     if (!r.ok){
-      $("[data-svg]").innerHTML = `<div style="aspect-ratio:4/3;display:grid;place-items:center;color:var(--muted);padding:20px;text-align:center">Preencha as medidas da parede e da janela para ver o desenho.</div>`;
+      $("[data-svg]").innerHTML = `<div style="aspect-ratio:4/3;display:grid;place-items:center;color:var(--muted);padding:20px;text-align:center">${esc(r.motivo)}</div>`;
       ["cw","ch","m","total","bar"].forEach(k => { const el = $(`[data-o="${k}"]`); if (el) el.textContent = "–"; });
       root.querySelectorAll("[data-wa]").forEach(a => a.href = MT.wa("Olá, Mil Tecidos! Quero ajuda para montar uma cortina."));
-      $("[data-lines]").innerHTML = ""; $("[data-alerts]").innerHTML = "";
+      $("[data-lines]").innerHTML = ""; $("[data-alerts]").innerHTML = ""; $("[data-print-info]").innerHTML = "";
       root._r = null; return;
     }
     $("[data-svg]").innerHTML = desenhar(s, r, abertura);
+    $("[data-print-info]").innerHTML = `<b>${esc(MT.loja.nome)} · simulação de cortina</b><br>${esc(MT.loja.endereco)} · WhatsApp ${esc(MT.loja.whatsappExibicao)}<br>Ambiente: ${esc(s.ambiente)} · Parede ${fm(r.W)} × ${fm(r.H)} · Janela ${fm(r.jw)} × ${fm(r.jh)}`;
     $('[data-o="cw"]').textContent = fm(r.cw);
     $('[data-o="ch"]').textContent = fm(r.ch);
     $('[data-o="m"]').textContent = fm(r.metros + r.metrosForro);
@@ -414,6 +426,7 @@ function montar(root){
     else s[t.name] = t.value;
     render();
   });
+  form.addEventListener("change", e => { if (e.target.name === "qtd"){ s.qtd = String(clampQ(s.qtd)); e.target.value = s.qtd; render(); } });
   form.addEventListener("click", e => {
     const p = e.target.closest("[data-w]");
     if (p){ s.jw = p.dataset.w; s.jh = p.dataset.h; form.jw.value = s.jw; form.jh.value = s.jh; render(); return; }
@@ -429,10 +442,8 @@ function montar(root){
     MT.quote.add({tipo:"cortina", id:"sim" + qsDe(Object.assign({}, s, {qtd: C.padrao.qtd})), nome:`Cortina ${r.mod.nome} · ${s.ambiente}`, img:(MT.simImgs[s.tecido] || {}).img || null,
       detalhes: resumoTexto(s, r), valor: r.mostrar ? r.unit : null, qtd: r.qtd, link: linkSim(Object.assign({}, s, {qtd: C.padrao.qtd}))});
   }));
-  $("[data-copy]").addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(linkSim(s) || location.href); MT.toast("Link da simulação copiado."); }
-    catch(e){ MT.toast("Não foi possível copiar. Copie o endereço da barra do navegador."); }
-  });
+  $("[data-copy]").addEventListener("click", async () =>
+    MT.toast(await MT.copiar(linkSim(s) || location.href) ? "Link da simulação copiado." : "Não foi possível copiar. Copie o endereço da barra do navegador."));
   $("[data-print]").addEventListener("click", () => window.print());
 
   // barra fixa no celular quando o resumo sai da tela
@@ -442,7 +453,7 @@ function montar(root){
     const upd = () => bar.classList.toggle("is-on", formIn && !asideIn);
     new IntersectionObserver(([e]) => { formIn = e.isIntersecting; upd(); }).observe(form);
     new IntersectionObserver(([e]) => { asideIn = e.isIntersecting; upd(); }, {threshold: .15}).observe(aside);
-      }
+  }
   root._set = o => {
     Object.assign(s, o);
     KEYS.forEach(k => form.querySelectorAll(`[name="${k}"]`).forEach(el => {

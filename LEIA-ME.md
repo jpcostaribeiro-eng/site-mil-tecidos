@@ -32,7 +32,7 @@ Exemplos: mudar o horário, adicionar um tecido novo (copie um item em `catalogo
 
 - **Sem preços:** o simulador não mostra valores. O cliente monta a cortina e envia o resumo (medidas, modelo, tecido, metros aproximados, forro, barra, trilho) pelo WhatsApp, e o valor é negociado no atendimento. Se um dia quiser mostrar preços, veja a observação no começo de `simulador.json`.
 - **Largura dos rolos e fatores de franzido** (`simulador.json`): confira com a costureira, porque são eles que calculam os metros de tecido.
-- **Horários** (`loja.json`): são de exemplo. Depois de corrigir, mude `"horariosConfirmados": true`.
+- **Horários** (`loja.json`): são de exemplo e por isso não aparecem no site. Depois de corrigir, mude para `"horariosConfirmados": true` e eles voltam ao topo, ao contato e ao rodapé.
 - **Ano de fundação** (`loja.json`, 1994): o site calcula os anos sozinho (hoje mostra 32).
 - **Bairro**: o texto antigo dizia "Capão Raso" e o endereço diz "Novo Mundo". O site usa Novo Mundo.
 - **Nomes repetidos** no site antigo (3 "Voil Bordado", 3 "Cortina Cozinha") viraram I, II e III. Dê nomes reais se quiser.

@@ -7,7 +7,11 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const brl = v => v.toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
-const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+// sem acento, minúsculo e com "28 mm" igual a "28mm"
+const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/(\d)\s+(mm|cm)\b/g, "$1$2").trim();
+// cada palavra digitada precisa aparecer; se nada for achado, tenta no singular (voils = voil)
+const palavras = q => norm(q).split(/\s+/).filter(Boolean);
+const singular = ps => ps.map(p => p.length > 3 && p.endsWith("s") ? p.slice(0, -1) : p);
 
 MT.wa = msg => `https://wa.me/${L.whatsapp}?text=${encodeURIComponent(msg)}`;
 // abre o WhatsApp em outra aba; se o navegador bloquear (comum dentro do Instagram/Facebook), abre na mesma
@@ -15,12 +19,12 @@ MT.abrirWa = msg => {
   const url = MT.wa(msg), w = window.open(url, "_blank");
   if (w) { try { w.opener = null; } catch(e){} } else location.href = url;
 };
-async function copiar(txt){
+const copiar = MT.copiar = async txt => {
   try { await navigator.clipboard.writeText(txt); return true; } catch(e){}
   const a = document.createElement("textarea"); a.value = txt; a.style.cssText = "position:fixed;opacity:0";
   (document.querySelector("dialog[open]") || document.body).appendChild(a); a.select();
   let ok = false; try { ok = document.execCommand("copy"); } catch(e){} a.remove(); return ok;
-}
+};
 
 /* ---------- avisos (toast) ---------- */
 let tt;
@@ -39,16 +43,17 @@ const KEY = "mt-orcamento-v1";
 const store = {
   get(){
     if (this._mem) return this._mem; // navegador não deixa salvar: vale só nesta página
-    try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v : []; } catch(e){ return []; }
+    try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v.filter(i => i && i.nome) : []; } catch(e){ return []; }
   },
   set(v){ try { localStorage.setItem(KEY, JSON.stringify(v)); this._mem = null; } catch(e){ this._mem = v; } }
 };
-// tecido é vendido a metro (aceita 2,5); o resto é por unidade
+// tecido é vendido a metro (aceita 2,5 e 1,25); o resto é por unidade
 const aMetro = it => it.cat === "Tecidos";
 function lerQtd(v, metro){
-  const n = parseFloat(String(v).replace(",", ".")) || 1;
-  return metro ? Math.min(999, Math.max(.5, Math.round(n * 10) / 10)) : Math.min(999, Math.max(1, Math.floor(n)));
+  let n = parseFloat(String(v).replace(",", ".")); if (!(n > 0)) n = 1;
+  return metro ? Math.min(999, Math.max(.1, Math.round(n * 100) / 100)) : Math.min(999, Math.max(1, Math.floor(n)));
 }
+const passo = (q, d) => d < 0 && q + d < 1 ? Math.min(q, 1) : q + d; // o botão de menos para em 1
 const fmtQtd = n => Number(n || 1).toLocaleString("pt-BR");
 const LIMITE = 6500; // tamanho do texto no link: acima disso o pedido vai copiado para colar
 MT.quote = {
@@ -59,7 +64,7 @@ MT.quote = {
     store.set(l); sync();
     MT.toast(`${item.nome} entrou no seu orçamento.`, {t: "Ver lista", f: abrirLista});
   },
-  qty(i, d){ const l = store.get(); if (!l[i]) return; l[i].qtd = lerQtd(Math.max(1, (l[i].qtd || 1) + d), aMetro(l[i])); store.set(l); sync(); },
+  qty(i, d){ const l = store.get(); if (!l[i]) return; l[i].qtd = lerQtd(passo(l[i].qtd || 1, d), aMetro(l[i])); store.set(l); sync(); },
   rm(i){ const l = store.get(); l.splice(i, 1); store.set(l); sync(); },
   clear(){ store.set([]); sync(); },
   /* nivel 0: tudo · 1: sem link de produto · 2: sem links · 3: detalhes numa linha só */
@@ -98,6 +103,7 @@ MT.quote = {
 function sync(){
   const n = store.get().reduce((a, i) => a + (aMetro(i) ? 1 : i.qtd || 1), 0);
   $$("[data-qcount]").forEach(el => { el.textContent = n; el.dataset.n = n; });
+  $$(".iconbtn[data-open-lista]").forEach(b => b.setAttribute("aria-label", `Minha lista de orçamento: ${n} ${n === 1 ? "item" : "itens"}`));
   renderLista();
   atualizarEnvio();
 }
@@ -137,7 +143,17 @@ document.addEventListener("click", e => {
   }
   const dlgClose = t.closest("[data-close]"); if (dlgClose){ dlgClose.closest("dialog").close(); return; }
   const step = t.closest("[data-step-qty]");
-  if (step){ const i = $(step.dataset.target); const m = "metro" in i.dataset; i.value = fmtQtd(lerQtd(Math.max(1, lerQtd(i.value, m) + +step.dataset.stepQty), m)); return; }
+  if (step){ const i = $(step.dataset.target); const m = "metro" in i.dataset; i.value = fmtQtd(lerQtd(passo(lerQtd(i.value, m), +step.dataset.stepQty), m)); return; }
+});
+document.addEventListener("change", e => { if (e.target.id === "qtd") e.target.value = fmtQtd(lerQtd(e.target.value, "metro" in e.target.dataset)); });
+// link para um ponto desta mesma página (menu, busca, lista): fecha a gaveta e rola até lá, sem recarregar
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[href*='#']"); if (!a || a.getAttribute("href")[0] === "#" || a.target === "_blank" || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (a.pathname !== location.pathname || a.search || a.hash.length < 2) return;
+  const alvo = document.getElementById(decodeURIComponent(a.hash.slice(1))); if (!alvo) return;
+  e.preventDefault(); a.closest("dialog")?.close();
+  if (alvo.hidden) $$("[data-filtros]").forEach(f => f._limpar());
+  alvo.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
 });
 // fechar dialog clicando no fundo
 document.addEventListener("click", e => { if (e.target.tagName === "DIALOG" && !e.target.classList.contains("lightbox")) e.target.close(); });
@@ -183,12 +199,11 @@ $$("[data-season]").forEach(el => { if (el.dataset.season.split(",").map(Number)
 const sd = $("#busca"), si = $("#busca-input"), sr = $("#busca-res");
 let sel = 0, res = [];
 function buscar(qs){
-  const q = norm(qs).trim(), idx = MT.busca || [];
+  const q = norm(qs), idx = MT.busca || [];
   if (!q){
     res = idx.filter(i => i.f);
   } else {
-    const parts = q.split(/\s+/);
-    res = idx.map(i => {
+    const achar = parts => idx.map(i => {
       const t = norm(i.t), k = norm(i.k + " " + i.c);
       let sc = 0;
       for (const p of parts){
@@ -196,6 +211,7 @@ function buscar(qs){
       }
       return [sc, i];
     }).filter(Boolean).sort((a, b) => b[0] - a[0]).slice(0, 24).map(x => x[1]);
+    const ps = palavras(q); res = achar(ps); if (!res.length) res = achar(singular(ps));
     const ordem = [...new Set(res.map(i => i.c))];
     res.sort((a, b) => ordem.indexOf(a.c) - ordem.indexOf(b.c));
   }
@@ -204,12 +220,12 @@ function buscar(qs){
   let g = "", html = q ? "" : `<div class="search__group">Atalhos</div>`;
   res.forEach((i, n) => {
     if (q && i.c !== g){ g = i.c; html += `<div class="search__group">${esc(g)}</div>`; }
-    html += `<a href="${MT.root + i.u}" role="option" aria-selected="${n === 0}" data-n="${n}">${i.i ? `<img src="${esc(MT.img(i.i))}" alt="" loading="lazy">` : `<img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E">`}<span><b>${esc(i.t)}</b><span>${esc(i.c)}</span></span></a>`;
+    html += `<a href="${MT.root + i.u}" class="${n === 0 ? "is-sel" : ""}" data-n="${n}">${i.i ? `<img src="${esc(MT.img(i.i))}" alt="" loading="lazy">` : `<img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E">`}<span><b>${esc(i.t)}</b><span>${esc(i.c)}</span></span></a>`;
   });
   sr.innerHTML = html;
 }
-function abrirBusca(){ if (!sd) return; sd.showModal(); si.value = ""; buscar(""); si.focus(); }
-$$("[data-open-busca]").forEach(b => b.addEventListener("click", abrirBusca));
+function abrirBusca(){ if (!sd) return; if (!sd.open) sd.showModal(); si.value = ""; buscar(""); si.focus(); }
+$$("[data-open-busca]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); abrirBusca(); }));
 document.addEventListener("keydown", e => {
   if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))){ e.preventDefault(); abrirBusca(); }
 });
@@ -218,9 +234,9 @@ if (si){
   si.addEventListener("keydown", e => {
     const items = $$("a[data-n]", sr);
     if (e.key === "ArrowDown" || e.key === "ArrowUp"){
-      e.preventDefault(); sel = (sel + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
-      items.forEach((a, n) => a.setAttribute("aria-selected", n === sel)); items[sel]?.scrollIntoView({block:"nearest"});
-    } else if (e.key === "Enter" && items[sel]){ location.href = items[sel].href; }
+      e.preventDefault(); if (!items.length) return; sel = (sel + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      items.forEach((a, n) => a.classList.toggle("is-sel", n === sel)); items[sel]?.scrollIntoView({block:"nearest"});
+    } else if (e.key === "Enter" && items[sel]){ e.preventDefault(); items[sel].click(); }
   });
 }
 
@@ -228,21 +244,32 @@ if (si){
 $$("[data-filtros]").forEach(box => {
   const alvo = $(box.dataset.filtros), cards = $$("[data-g]", alvo), titles = $$(".group-title", alvo);
   const inp = $("input", box), vazio = $(".empty", alvo);
-  let grupo = new URLSearchParams(location.search).get("grupo") || "todos";
+  const chips = $$(".chip[data-grupo]", box), existe = g => chips.some(c => c.dataset.grupo === g);
+  let grupo = new URLSearchParams(location.search).get("grupo"); if (!existe(grupo)) grupo = "todos";
   function aplicar(){
-    const q = norm(inp ? inp.value : "");
-    let vis = 0;
+    let ps = palavras(inp ? inp.value : ""), vis = 0;
+    const tem = (c, ps) => ps.every(p => norm(c.dataset.busca).includes(p));
+    if (!cards.some(c => tem(c, ps))) ps = singular(ps);
     cards.forEach(c => {
-      const ok = (grupo === "todos" || c.dataset.g === grupo) && (!q || norm(c.dataset.busca).includes(q));
+      const ok = (grupo === "todos" || c.dataset.g === grupo) && tem(c, ps);
       c.hidden = !ok; if (ok) vis++;
     });
     titles.forEach(t => { t.hidden = !cards.some(c => !c.hidden && c.dataset.g === t.dataset.g); });
     if (vazio) vazio.hidden = vis > 0;
-    $$(".chip[data-grupo]", box).forEach(c => c.setAttribute("aria-pressed", c.dataset.grupo === grupo));
+    chips.forEach(c => c.setAttribute("aria-pressed", c.dataset.grupo === grupo));
   }
-  box.addEventListener("click", e => { const c = e.target.closest("[data-grupo]"); if (!c) return; grupo = c.dataset.grupo; aplicar(); });
+  box.addEventListener("click", e => { const c = e.target.closest("[data-grupo]"); if (!c) return; grupo = c.dataset.grupo; aplicar();
+    // guarda o filtro no endereço: ao voltar de um produto a lista continua filtrada
+    const u = new URL(location.href); grupo === "todos" ? u.searchParams.delete("grupo") : u.searchParams.set("grupo", grupo);
+    try { history.replaceState(null, "", u); } catch(e){}
+  });
+  box._limpar = () => { grupo = "todos"; if (inp) inp.value = ""; aplicar(); };
+  addEventListener("pageshow", aplicar); // o navegador pode devolver o texto do filtro ao voltar
   inp && inp.addEventListener("input", aplicar);
   aplicar();
+  // no celular os filtros correm de lado: mostra o que está ligado
+  const on = chips.find(c => c.dataset.grupo === grupo);
+  if (on && grupo !== "todos") on.parentElement.scrollLeft = on.offsetLeft - on.parentElement.offsetLeft - 20;
 });
 
 /* ---------- galeria / lightbox ---------- */
@@ -276,13 +303,12 @@ $$("[data-mapa]").forEach(b => b.addEventListener("click", () => {
 /* ---------- formulário de contato → WhatsApp ---------- */
 $$("[data-form-wa]").forEach(f => f.addEventListener("submit", e => {
   e.preventDefault();
+  $$("input,textarea", f).forEach(i => { i.value = i.value.trim(); });
+  if (!f.reportValidity()) return; // só espaços não vale
   const d = Object.fromEntries(new FormData(f));
   const msg = [`Olá, Mil Tecidos! Sou ${d.nome || ""}.`, d.assunto ? `Assunto: ${d.assunto}` : "", d.mensagem || ""].filter(Boolean).join("\n");
   MT.abrirWa(msg);
 }));
-
-/* ---------- links de WhatsApp com mensagem ---------- */
-$$("[data-wa-msg]").forEach(a => { a.href = MT.wa(a.dataset.waMsg); a.target = "_blank"; a.rel = "noopener"; });
 
 /* ---------- transição da imagem do card para a página do produto ---------- */
 document.addEventListener("click", e => {

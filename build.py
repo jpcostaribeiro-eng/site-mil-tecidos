@@ -36,8 +36,29 @@ for ck, c in CAT.items():
         ALL[it["id"]] = (ck, it)
 
 def hrs_txt():
-    h = " · ".join(f"{d}: {t}" for d, t in LOJA["horarios"] if t.lower() != "fechado")
-    return h + ("" if LOJA["horariosConfirmados"] else " (confirmar)")
+    return " · ".join(f"{d}: {t}" for d, t in LOJA["horarios"] if t.lower() != "fechado")
+
+# enquanto a loja não confirmar os horários, o site não mostra nenhum (horário errado faz o cliente perder a viagem)
+def hrs_tabela():
+    if not LOJA["horariosConfirmados"]:
+        return f'<p class="small">Horário de atendimento: <a class="red" href="{wa("Olá! Qual é o horário de atendimento da loja?")}" target="_blank" rel="noopener">consulte pelo WhatsApp</a>.</p>'
+    return '<table class="hours"><tbody>' + "".join(f"<tr><td>{e(d)}</td><td>{e(t)}</td></tr>" for d, t in LOJA["horarios"]) + "</tbody></table>"
+
+# palavras que o cliente costuma digitar e que não aparecem no nome do produto
+SINONIMOS = {
+    "percal": "lencol lençóis fronha roupa de cama", "flanela": "lencol cobertor manta pijama", "soft": "manta cobertor cobertinha",
+    "fleece": "manta cobertor", "pele-carneirinho": "manta cobertor tapete", "tricoline": "algodao patchwork camisa",
+    "plastico-mesa": "toalha de mesa", "plastico-termico": "toalha de mesa", "tecido-impermeavel": "toalha de mesa area externa",
+    "passadeira-soft": "tapete corredor", "passadeira-vinilica": "tapete corredor cozinha", "napa-bagum": "couro estofado sofa",
+    "veludo-decoracao": "sofa estofado poltrona", "tecido-decoracao": "sofa estofado almofada", "jacquard": "sofa estofado almofada",
+}
+def palavras_busca(it):
+    n = it["nome"].lower()
+    p = [SINONIMOS.get(it["id"], "")]
+    if "voil" in n: p.append("voal transparente")
+    if "blackout" in n: p.append("blecaute black out escurecer")
+    if "varão" in n or "varao" in n: p.append("bastao")
+    return " ".join(x for x in p if x)
 
 IMG = {
     "tricoline": "2025/04/Imagem-do-WhatsApp-de-2025-04-04-as-10.26.47_ce298d29.jpg",
@@ -84,10 +105,10 @@ def ic(name, cls=""):
 NAV = [
     ("Tecidos", "tecidos.html", "mega mega--wide", [
         ("Todos os tecidos", f"{len(CAT['tecidos']['itens'])} tipos a metro", "tecidos.html", IMG["oxford"]),
-        ("Cortina e decoração", "Voil, linho, jacquard, veludo", "tecidos.html?grupo=Cortina+e+decora%C3%A7%C3%A3o", IMG["voil"]),
-        ("Roupas e artesanato", "Tricoline, cetim, malha, tule", "tecidos.html?grupo=Roupas%2C+cama+e+artesanato", IMG["tricoline"]),
-        ("Forros e blackout", "Para forrar e escurecer", "tecidos.html?grupo=Forros+e+blackout", IMG["blackout"]),
-        ("Mesa, piso e proteção", "Plásticos e passadeiras", "tecidos.html?grupo=Mesa%2C+piso+e+prote%C3%A7%C3%A3o", IMG["plastico"]),
+        ("Cortina e decoração", "Voil, linho, jacquard, veludo", "tecidos.html?grupo=Cortina+e+decora%C3%A7%C3%A3o#itens", IMG["voil"]),
+        ("Roupas e artesanato", "Tricoline, cetim, malha, tule", "tecidos.html?grupo=Roupas%2C+cama+e+artesanato#itens", IMG["tricoline"]),
+        ("Forros e blackout", "Para forrar e escurecer", "tecidos.html?grupo=Forros+e+blackout#itens", IMG["blackout"]),
+        ("Mesa, piso e proteção", "Plásticos e passadeiras", "tecidos.html?grupo=Mesa%2C+piso+e+prote%C3%A7%C3%A3o#itens", IMG["plastico"]),
         ("Festa Junina", "Chita, tricoline e mais", "festa-junina.html", IMG["chita"]),
     ]),
     ("Cortinas", "cortinas-sob-medida.html", "mega", [
@@ -99,10 +120,10 @@ NAV = [
         ("Trilhos e varões", "Suportes e acessórios", "acessorios.html", "2025/03/Trilho-suico-duplo.jpg"),
     ]),
     ("Acessórios", "acessorios.html", "mega", [
-        ("Trilho suíço", "Simples, duplo, triplo", "acessorios.html?grupo=Trilho+su%C3%AD%C3%A7o", "2025/03/Trilho-suico-duplo.jpg"),
-        ("Varões", "19 mm e 28 mm", "acessorios.html?grupo=Var%C3%B5es", "2025/03/Kit-varao-grosso-28mm-varios-tamanho.jpg"),
-        ("Suportes", "Parede e teto", "acessorios.html?grupo=Suportes", "2025/03/Kit-suporte-teto-28mm.-Cores.jpg"),
-        ("Aviamentos", "Ilhós, entretela, ímã", "acessorios.html?grupo=Aviamentos", "2025/03/Ilhos28.jpg"),
+        ("Trilho suíço", "Simples, duplo, triplo", "acessorios.html?grupo=Trilho+su%C3%AD%C3%A7o#itens", "2025/03/Trilho-suico-duplo.jpg"),
+        ("Varões", "19 mm e 28 mm", "acessorios.html?grupo=Var%C3%B5es#itens", "2025/03/Kit-varao-grosso-28mm-varios-tamanho.jpg"),
+        ("Suportes", "Parede e teto", "acessorios.html?grupo=Suportes#itens", "2025/03/Kit-suporte-teto-28mm.-Cores.jpg"),
+        ("Aviamentos", "Ilhós, entretela, ímã", "acessorios.html?grupo=Aviamentos#itens", "2025/03/Ilhos28.jpg"),
     ]),
     ("Cama, mesa e banho", "cama-mesa-banho.html", None, []),
     ("Festa Junina", "festa-junina.html", "season", []),
@@ -122,16 +143,16 @@ def header(r, cur):
         else:
             items.append(f'<div class="nav__item"><a class="nav__link" href="{r}{href}"{here}>{nome}</a></div>')
     return f"""<a class="skip" href="#conteudo">Ir para o conteúdo</a>
-<div class="topbar"><div class="wrap">
+<div class="topbar" role="region" aria-label="Contato rápido"><div class="wrap">
   <div class="topbar__l"><a href="{wa('Olá! Vim pelo site da Mil Tecidos.')}" target="_blank" rel="noopener">{ic("wa")} {LOJA['whatsappExibicao']}</a><a href="{LOJA['mapa']}" target="_blank" rel="noopener">{ic("pin")} {LOJA['endereco']} · {LOJA['bairro']}</a></div>
-  <div class="topbar__r"><span style="display:inline-flex;gap:8px;align-items:center">{ic("clock")} {e(hrs_txt())}</span><a href="{LOJA['instagram']}" target="_blank" rel="noopener" aria-label="Instagram">{ic("insta")}</a><a href="{LOJA['facebook']}" target="_blank" rel="noopener" aria-label="Facebook">{ic("fb")}</a></div>
+  <div class="topbar__r">{f'<span style="display:inline-flex;gap:8px;align-items:center">{ic("clock")} {e(hrs_txt())}</span>' if LOJA["horariosConfirmados"] else f'<a href="tel:{LOJA["telefoneLink"]}">{ic("phone")} {LOJA["telefone"]}</a>'}<a href="{LOJA['instagram']}" target="_blank" rel="noopener" aria-label="Instagram">{ic("insta")}</a><a href="{LOJA['facebook']}" target="_blank" rel="noopener" aria-label="Facebook">{ic("fb")}</a></div>
 </div></div>
 <header class="header"><div class="wrap header__in">
   <a class="logo" href="{r}index.html" aria-label="Mil Tecidos, página inicial"><img src="{img(LOJA['logo'])}" alt="Mil Tecidos · A loja que veste a sua casa" width="169" height="54"></a>
   <nav class="nav" aria-label="Principal">{''.join(items)}</nav>
   <div class="header__tools">
     <button class="iconbtn" type="button" data-open-busca aria-label="Buscar (Ctrl+K)">{ic("search")}</button>
-    <button class="iconbtn" type="button" data-open-lista aria-label="Minha lista de orçamento">{ic("list")}<span class="count" data-qcount>0</span></button>
+    <button class="iconbtn" type="button" data-open-lista aria-label="Minha lista de orçamento: 0 itens">{ic("list")}<span class="count" data-qcount>0</span></button>
     <a class="btn btn--sm btn--wa header__cta" href="{wa('Olá! Vim pelo site da Mil Tecidos.')}" target="_blank" rel="noopener">{ic("wa")} WhatsApp</a>
     <button class="iconbtn menu-btn" type="button" data-open-menu aria-label="Abrir menu">{ic("menu")}</button>
   </div>
@@ -153,7 +174,7 @@ def dialogs(r):
 </dialog>
 <dialog class="search" id="busca" aria-label="Buscar no site">
   <div class="search__bar">{ic("search")}<input id="busca-input" type="search" placeholder="Busque tecidos, cortinas, trilhos…" aria-label="Buscar" autocomplete="off"><kbd>Esc</kbd></div>
-  <div class="search__res" id="busca-res" role="listbox"></div>
+  <div class="search__res" id="busca-res" aria-live="polite"></div>
 </dialog>
 <dialog class="drawer" id="lista" aria-label="Minha lista de orçamento">
   <div class="drawer__head"><div><b style="font-family:var(--display);font-size:1.4rem">Minha lista de orçamento</b><br><small class="muted">Junte cortinas e produtos e envie tudo de uma vez.</small></div><button class="iconbtn" data-close aria-label="Fechar lista">{ic("x")}</button></div>
@@ -162,15 +183,15 @@ def dialogs(r):
     <div class="sgrid"><label class="field"><span>Seu nome</span><span class="input"><input name="nome" autocomplete="name"></span></label><label class="field"><span>Bairro</span><span class="input"><input name="bairro"></span></label></div>
     <label class="field"><span>Observações</span><textarea class="textarea" name="obs" style="min-height:64px" placeholder="Ex.: prefiro tons claros, preciso para março"></textarea></label>
     <a class="btn btn--wa" id="lista-wa" href="{wa('Olá! Quero fazer um orçamento.')}" target="_blank" rel="noopener">{ic("wa")} Enviar orçamento pelo WhatsApp</a>
-    <div style="display:flex;justify-content:space-between;font-size:.85rem"><button type="button" id="lista-email" class="red">Enviar por e-mail</button><button type="button" id="lista-copiar" class="red">Copiar pedido</button><button type="button" class="muted" data-clear>Limpar lista</button></div>
+    <div class="lista__links"><button type="button" id="lista-email" class="red">Enviar por e-mail</button><button type="button" id="lista-copiar" class="red">Copiar pedido</button><button type="button" class="muted" data-clear>Limpar lista</button></div>
   </form>
 </dialog>
-<a class="fab" href="{wa('Olá! Vim pelo site da Mil Tecidos e gostaria de um atendimento.')}" target="_blank" rel="noopener" aria-label="Falar com a Mil Tecidos no WhatsApp">{ic("wa")}</a>"""
+<aside aria-label="Atendimento"><a class="fab" href="{wa('Olá! Vim pelo site da Mil Tecidos e gostaria de um atendimento.')}" target="_blank" rel="noopener" aria-label="Falar com a Mil Tecidos no WhatsApp">{ic("wa")}</a></aside>"""
 
 def footer(r):
-    gt = lambda g: f"tecidos.html?{urlencode({'grupo': g})}"
-    ga = lambda g: f"acessorios.html?{urlencode({'grupo': g})}"
-    hrs = "".join(f"<li>{e(d)}: <b>{e(t)}</b></li>" for d, t in LOJA["horarios"])
+    gt = lambda g: f"tecidos.html?{urlencode({'grupo': g})}#itens"
+    ga = lambda g: f"acessorios.html?{urlencode({'grupo': g})}#itens"
+    hrs = "".join(f"<li>{e(d)}: <b>{e(t)}</b></li>" for d, t in LOJA["horarios"]) if LOJA["horariosConfirmados"] else ""
     return f"""<footer class="footer"><div class="wrap">
   <div class="footer__grid">
     <div class="footer__brand">
@@ -178,18 +199,23 @@ def footer(r):
       <p>{e(LOJA['slogan'])}. Tecidos, cortinas sob medida e acessórios em {LOJA['cidade']} há {ANOS} anos.</p>
       <div class="footer__social"><a href="{LOJA['instagram']}" target="_blank" rel="noopener" aria-label="Instagram">{ic("insta")}</a><a href="{LOJA['facebook']}" target="_blank" rel="noopener" aria-label="Facebook">{ic("fb")}</a><a href="{wa('Olá!')}" target="_blank" rel="noopener" aria-label="WhatsApp">{ic("wa")}</a></div>
     </div>
-    <div><h4>Cortinas</h4><ul><li><a href="{r}cortinas-sob-medida.html">Sob medida</a></li><li><a href="{r}cortinas-prontas.html">Prontas</a></li><li><a href="{r}produto/wave.html">Modelo Wave</a></li><li><a href="{r}produto/prega-macho.html">Prega Macho</a></li><li><a href="{r}produto/prega-americana.html">Prega Americana</a></li><li><a href="{r}orcamento.html#simulador">Monte sua cortina</a></li></ul></div>
-    <div><h4>Tecidos</h4><ul><li><a href="{r}{gt('Cortina e decoração')}">Cortina e decoração</a></li><li><a href="{r}{gt('Forros e blackout')}">Forros e blackout</a></li><li><a href="{r}{gt('Roupas, cama e artesanato')}">Roupas e artesanato</a></li><li><a href="{r}{gt('Mesa, piso e proteção')}">Plásticos de mesa</a></li><li><a href="{r}cama-mesa-banho.html">Cama, mesa e banho</a></li><li><a href="{r}festa-junina.html">Festa Junina</a></li></ul></div>
-    <div><h4>Acessórios</h4><ul><li><a href="{r}{ga('Trilho suíço')}">Trilho suíço</a></li><li><a href="{r}{ga('Varões')}">Varões</a></li><li><a href="{r}{ga('Suportes')}">Suportes</a></li><li><a href="{r}{ga('Aviamentos')}">Aviamentos</a></li><li><a href="{r}como-medir.html">Como medir</a></li></ul></div>
-    <div><h4>A loja</h4><ul>
+    <div><h2>Cortinas</h2><ul><li><a href="{r}cortinas-sob-medida.html">Sob medida</a></li><li><a href="{r}cortinas-prontas.html">Prontas</a></li><li><a href="{r}produto/wave.html">Modelo Wave</a></li><li><a href="{r}produto/prega-macho.html">Prega Macho</a></li><li><a href="{r}produto/prega-americana.html">Prega Americana</a></li><li><a href="{r}orcamento.html#simulador">Monte sua cortina</a></li></ul></div>
+    <div><h2>Tecidos</h2><ul><li><a href="{r}{gt('Cortina e decoração')}">Cortina e decoração</a></li><li><a href="{r}{gt('Forros e blackout')}">Forros e blackout</a></li><li><a href="{r}{gt('Roupas, cama e artesanato')}">Roupas e artesanato</a></li><li><a href="{r}{gt('Mesa, piso e proteção')}">Plásticos de mesa</a></li><li><a href="{r}cama-mesa-banho.html">Cama, mesa e banho</a></li><li><a href="{r}festa-junina.html">Festa Junina</a></li></ul></div>
+    <div><h2>Acessórios</h2><ul><li><a href="{r}{ga('Trilho suíço')}">Trilho suíço</a></li><li><a href="{r}{ga('Varões')}">Varões</a></li><li><a href="{r}{ga('Suportes')}">Suportes</a></li><li><a href="{r}{ga('Aviamentos')}">Aviamentos</a></li><li><a href="{r}como-medir.html">Como medir</a></li></ul></div>
+    <div><h2>A loja</h2><ul>
       <li><a href="{LOJA['mapa']}" target="_blank" rel="noopener">{e(LOJA['endereco'])}<br>{e(LOJA['bairro'])} · {e(LOJA['cidade'])}-{LOJA['uf']}</a></li>
       <li><a class="nowrap" href="tel:{LOJA['telefoneLink']}">{LOJA['telefone']}</a><br><a class="nowrap" href="{wa('Olá!')}" target="_blank" rel="noopener">{LOJA['whatsappExibicao']} (WhatsApp)</a></li>
       <li><a href="mailto:{LOJA['email']}">{LOJA['email']}</a></li>
-      {hrs}{'' if LOJA['horariosConfirmados'] else '<li><small>(horários a confirmar)</small></li>'}
+      {hrs}
     </ul></div>
   </div>
   <div class="footer__bottom"><span>© {HOJE.year} {LOJA['nome']} · {LOJA['cidade']}-{LOJA['uf']}</span><span><a href="{r}sobre.html">Sobre</a> · <a href="{r}contato.html">Contato</a> · <a href="{r}politica-de-privacidade.html">Política de privacidade</a></span></div>
 </div></footer>"""
+
+def resumir(s, n=158):
+    """Descrição para o Google: corta em palavra inteira se passar do tamanho mostrado."""
+    s = re.sub(r"\s+", " ", s).strip()
+    return s if len(s) <= n else s[:n - 1].rsplit(" ", 1)[0].rstrip(" ,.;:") + "…"
 
 ASSET_V = {}
 def asset(r, name):
@@ -198,6 +224,9 @@ def asset(r, name):
 def page(path, title, desc, body, cur="", scripts=("app",), jsonld=None, og_img=None, body_class="", noindex=False):
     depth = path.count("/")
     r = "../" * depth
+    desc = resumir(desc)
+    # links de WhatsApp prontos no HTML: funcionam mesmo se o JavaScript não carregar
+    body = re.sub(r'data-wa-msg="([^"]*)"', lambda m: f'{m.group(0)} href="{e(wa(html.unescape(m.group(1))))}" target="_blank" rel="noopener"', body)
     full_title = title if "Mil Tecidos" in title else f"{title} | Mil Tecidos"
     ld = "".join(f'<script type="application/ld+json">{json.dumps(j, ensure_ascii=False)}</script>' for j in (jsonld or []))
     og = img(og_img or CAT["projetos"]["itens"][4]["img"])
@@ -260,7 +289,7 @@ def card(it, ck, r, show_group=True):
     contain = " card--contain" if ck in CONTAIN else ""
     sim = it.get("simular")
     simlink = f'<a class="card__sim" href="{sim_url(r, sim)}">Ver em cortina</a>' if sim else ""
-    busca = f"{it['nome']} {it.get('desc','')} {g}"
+    busca = f"{it['nome']} {it.get('desc','')} {g} {palavras_busca(it)}".strip()
     return f"""<article class="card{contain}" data-g="{e(g)}" data-busca="{e(busca)}">
   <div class="card__img"><img src="{img(it['img'])}" alt="{e(it['nome'])}" loading="lazy" decoding="async" width="400" height="500"></div>
   <div class="card__body">
@@ -311,7 +340,6 @@ def cta_band(r, titulo="Não achou o que procura?", texto="Pergunte pelo WhatsAp
 </div></div></section>"""
 
 def visita(r):
-    hrs = "".join(f"<tr><td>{e(d)}</td><td>{e(t)}</td></tr>" for d, t in LOJA["horarios"])
     return f"""<div class="visit reveal">
   <div class="visit__map"><button type="button" data-mapa="{LOJA['mapaEmbed']}">{ic("pin")}<span>Ver mapa da loja</span><small class="muted" style="font-family:var(--body);font-weight:400;font-size:.85rem">O mapa só carrega quando você clicar</small></button></div>
   <div class="visit__info">
@@ -322,7 +350,7 @@ def visita(r):
       <li><a href="tel:{LOJA['telefoneLink']}">{ic("phone")}<span><small>Telefone</small>{LOJA['telefone']}</span></a></li>
       <li><a href="mailto:{LOJA['email']}">{ic("mail")}<span><small>E-mail</small>{LOJA['email']}</span></a></li>
     </ul>
-    <div><table class="hours"><tbody>{hrs}</tbody></table>{'' if LOJA['horariosConfirmados'] else '<p class="small muted" style="margin-top:8px">Horários a confirmar.</p>'}</div>
+    <div>{hrs_tabela()}</div>
     <a class="btn btn--ghost" href="{LOJA['mapa']}" target="_blank" rel="noopener">{ic("pin")} Como chegar</a>
   </div>
 </div>"""
@@ -357,7 +385,7 @@ def home():
         ("", "Cama, mesa e banho", "Percal, flanela, plásticos de mesa", "cama-mesa-banho.html", IMG["percal"]),
         ("", "Trilhos e acessórios", f"{len(CAT['acessorios']['itens'])} itens para a sua cortina", "acessorios.html", CAT["modelos"]["itens"][0]["img"]),
     ]
-    cat_html = "".join(f'''<a class="cat {c}" href="{h}"><img src="{img(i)}" alt="" loading="lazy" decoding="async" width="800" height="800"><span class="cat__txt"><h3>{e(t)}</h3><small>{e(d)}</small></span><span class="cat__go">{ic("arrow")}</span></a>''' for c, t, d, h, i in cats)
+    cat_html = "".join(f'''<a class="cat {c}" href="{h}"><img src="{img(i)}" alt="" loading="lazy" decoding="async" width="800" height="800"><div class="cat__txt"><h3>{e(t)}</h3><small>{e(d)}</small></div><span class="cat__go">{ic("arrow")}</span></a>''' for c, t, d, h, i in cats)
     mini = "".join(f'''<a href="produto/{m['id']}.html" class="mini"><img src="{img(m['img'])}" alt="" loading="lazy" width="120" height="120"><span>{e(m['nome'].replace('Modelo ', ''))}</span></a>''' for m in CAT["modelos"]["itens"])
     body = f"""
 <section class="hero"><div class="wrap hero__grid">
@@ -444,7 +472,7 @@ def home():
 <section class="section section--linen"><div class="wrap">{visita(r)}</div></section>
 {cta_band(r)}
 """
-    page("index.html", f"Mil Tecidos · Loja de tecidos, cortinas e cama, mesa e banho em {LOJA['cidade']}",
+    page("index.html", f"Mil Tecidos · Tecidos, cortinas e cama, mesa e banho em {LOJA['cidade']}",
          f"Loja de tecidos em {LOJA['cidade']} há {ANOS} anos: {nt} tipos de tecido a metro, cortinas sob medida e prontas, trilhos, varões, cama, mesa e banho. Atendimento pelo WhatsApp.",
          body, scripts=("app", "simulador"), jsonld=[LOCAL_LD], og_img=IMG["tricoline"])
 
@@ -472,7 +500,7 @@ def sob_medida():
     P = CAT["projetos"]["itens"]
     tecs = [it for it in CAT["tecidos"]["itens"] if it.get("simular", {}).get("tecido")]
     modelos = "".join(f"""<a class="mcard reveal" href="produto/{m['id']}.html"><img src="{img(m['img'])}" alt="{e(m['nome'])}" loading="lazy" width="600" height="800"><small>Modelo</small><h3>{e(m['nome'].replace('Modelo ',''))}</h3><p>{e(m['indicado'])}</p><span class="link">Ver detalhes {ic("arrow")}</span></a>""" for m in CAT["modelos"]["itens"])
-    galeria = "".join(f'<button type="button" data-full="{img(p["img"])}" data-cap="{e(p["nome"])}"><img src="{img(p["img"])}" alt="{e(p["nome"])}" loading="lazy" width="1280" height="960"><span>{e(p["nome"])}</span></button>' for p in P)
+    galeria = "".join(f'<button type="button" data-full="{img(p["img"])}" data-cap="{e(p["nome"])}"><img src="{img(p["img"])}" alt="" loading="lazy" width="1280" height="960"><span>{e(p["nome"])}</span></button>' for p in P)
     faq = [
         ("Posso trazer meu próprio tecido para confeccionar?", "Confeccionamos as cortinas com os tecidos e acessórios comprados na nossa loja. Assim garantimos o resultado e o acabamento."),
         ("Quanto tecido vai numa cortina?", "Depende do modelo: o wave usa cerca de 2,2 vezes a largura da cortina, a prega macho 2,5 vezes e a prega americana 3 vezes. O simulador faz essa conta para você."),
@@ -536,7 +564,7 @@ def listagem(path, ck, titulo, lead, placeholder, intro_extra="", depois="", cur
   <p class="lead">{lead}</p>
 </div></section>
 {intro_extra}
-<section class="section section--tight"><div class="wrap">
+<section class="section section--tight" id="itens"><div class="wrap">
   {filtros('#lista-' + ck, grupos_de(itens), placeholder)}
   <div class="grid" id="lista-{ck}">{listing(ck, r)}</div>
 </div></section>
@@ -573,9 +601,9 @@ def tecidos():
 def acessorios():
     intro = f"""<section class="section section--tight"><div class="wrap">
   <div class="grid grid--3">
-    <div class="lg"><span class="eyebrow eyebrow--plain">Trilho suíço</span><h3 class="h-m">Discreto e silencioso</h3><p>Fica quase invisível no teto. Obrigatório no modelo wave e ótimo para voil + blackout no duplo.</p><a class="link" href="acessorios.html?grupo=Trilho+su%C3%AD%C3%A7o">Ver trilhos {ic("arrow")}</a></div>
-    <div class="lg"><span class="eyebrow eyebrow--plain">Varão</span><h3 class="h-m">Aparece e decora</h3><p>19 mm para cortinas leves e médias, 28 mm para tecidos pesados. Combina com ilhós e argolas.</p><a class="link" href="acessorios.html?grupo=Var%C3%B5es">Ver varões {ic("arrow")}</a></div>
-    <div class="lg"><span class="eyebrow eyebrow--plain">Não sabe qual?</span><h3 class="h-m">O simulador escolhe junto</h3><p>Ele só mostra os trilhos que combinam com o modelo e o número de camadas da sua cortina.</p><a class="link" href="orcamento.html#simulador">Abrir simulador {ic("arrow")}</a></div>
+    <div class="lg"><span class="eyebrow eyebrow--plain">Trilho suíço</span><h2 class="h-m">Discreto e silencioso</h2><p>Fica quase invisível no teto. Obrigatório no modelo wave e ótimo para voil + blackout no duplo.</p><a class="link" href="acessorios.html?grupo=Trilho+su%C3%AD%C3%A7o#itens">Ver trilhos {ic("arrow")}</a></div>
+    <div class="lg"><span class="eyebrow eyebrow--plain">Varão</span><h2 class="h-m">Aparece e decora</h2><p>19 mm para cortinas leves e médias, 28 mm para tecidos pesados. Combina com ilhós e argolas.</p><a class="link" href="acessorios.html?grupo=Var%C3%B5es#itens">Ver varões {ic("arrow")}</a></div>
+    <div class="lg"><span class="eyebrow eyebrow--plain">Não sabe qual?</span><h2 class="h-m">O simulador escolhe junto</h2><p>Ele só mostra os trilhos que combinam com o modelo e o número de camadas da sua cortina.</p><a class="link" href="orcamento.html#simulador">Abrir simulador {ic("arrow")}</a></div>
   </div>
 </div></section>"""
     listagem("acessorios.html", "acessorios", "Acessórios para cortina",
@@ -629,13 +657,13 @@ def orcamento():
   {crumbs(r, trail)}
   <h1>Monte sua cortina</h1>
   <p class="lead">Escolha medidas, modelo, tecido, forro e trilho em 6 passos e veja o desenho da sua cortina. Depois é só enviar para a loja pelo WhatsApp: quem atender confere tudo com você e passa valores e prazo.</p>
-  <div class="phero__ctas"><button type="button" class="btn btn--ghost btn--sm" data-open-lista>{ic("list")} Ver minha lista (<span data-qcount>0</span>)</button><a class="btn btn--ghost btn--sm" href="como-medir.html">{ic("ruler")} Como medir</a></div>
+  <div class="phero__ctas"><button type="button" class="btn btn--ghost btn--sm" data-open-lista>{ic("list")}<span>Ver minha lista (<span data-qcount>0</span>)</span></button><a class="btn btn--ghost btn--sm" href="como-medir.html">{ic("ruler")} Como medir</a></div>
 </div></section>
 <section class="section section--tight" id="simulador"><div class="wrap">{simulador_html(r, "1")}</div></section>
-<section class="section section--tight"><div class="wrap"><div class="grid grid--3">
-  <div class="lg">{ic("ruler").replace('<svg', '<svg style="width:30px;height:30px;color:var(--red)"')}<h3>Não tem a medida?</h3><p>São quatro medidas com a trena. Siga o guia <a class="red" href="como-medir.html">Como medir</a>.</p></div>
-  <div class="lg">{ic("list").replace('<svg', '<svg style="width:30px;height:30px;color:var(--red)"')}<h3>Mais de uma janela?</h3><p>Adicione cada cortina à lista, mude as medidas e adicione a próxima.</p></div>
-  <div class="lg">{ic("chat").replace('<svg', '<svg style="width:30px;height:30px;color:var(--red)"')}<h3>Prefere conversar?</h3><p><a class="red" data-wa-msg="Olá! Quero ajuda para escolher minha cortina.">Fale com a loja no WhatsApp</a> e mande uma foto da janela.</p></div>
+<section class="section section--tight noprint"><div class="wrap"><div class="grid grid--3">
+  <div class="lg">{ic("ruler").replace('<svg', '<svg style="width:30px;height:30px;color:var(--red)"')}<h2>Não tem a medida?</h2><p>São quatro medidas com a trena. Siga o guia <a class="red" href="como-medir.html">Como medir</a>.</p></div>
+  <div class="lg">{ic("list").replace('<svg', '<svg style="width:30px;height:30px;color:var(--red)"')}<h2>Mais de uma janela?</h2><p>Adicione cada cortina à lista, mude as medidas e adicione a próxima.</p></div>
+  <div class="lg">{ic("chat").replace('<svg', '<svg style="width:30px;height:30px;color:var(--red)"')}<h2>Prefere conversar?</h2><p><a class="red" data-wa-msg="Olá! Quero ajuda para escolher minha cortina.">Fale com a loja no WhatsApp</a> e mande uma foto da janela.</p></div>
 </div></div></section>"""
     page("orcamento.html", "Monte sua cortina",
          "Monte sua cortina sob medida: medidas da parede e da janela, modelo, tecido, forro, barra e trilho. Veja o desenho e envie para a loja pelo WhatsApp.",
@@ -733,13 +761,12 @@ def contato():
         <li><a href="{LOJA['instagram']}" target="_blank" rel="noopener">{ic("insta")}<span><small>Instagram</small>{LOJA['instagramUser']}</span></a></li>
         <li><a href="{LOJA['mapa']}" target="_blank" rel="noopener">{ic("pin")}<span><small>Endereço</small>{e(LOJA['endereco'])} · {e(LOJA['bairro'])}, {e(LOJA['cidade'])}-{LOJA['uf']}</span></a></li>
       </ul>
-      <table class="hours"><tbody>{''.join(f"<tr><td>{e(d)}</td><td>{e(t)}</td></tr>" for d, t in LOJA["horarios"])}</tbody></table>
-      {'' if LOJA['horariosConfirmados'] else '<p class="small muted">Horários a confirmar.</p>'}
+      {hrs_tabela()}
     </div>
   </div>
 </div></section>
 <section class="section section--tight" style="padding-top:0"><div class="wrap"><div class="visit" style="grid-template-columns:1fr"><div class="visit__map" style="min-height:420px"><button type="button" data-mapa="{LOJA['mapaEmbed']}">{ic("pin")}<span>Ver mapa da loja</span><small class="muted" style="font-family:var(--body);font-weight:400;font-size:.85rem">O mapa só carrega quando você clicar</small></button></div></div></div></section>"""
-    page("contato.html", "Contato e endereço", f"Endereço, telefone, WhatsApp e horários da Mil Tecidos: {LOJA['endereco']}, {LOJA['bairro']}, {LOJA['cidade']}-{LOJA['uf']}.",
+    page("contato.html", "Contato e endereço", f"Endereço, telefone e WhatsApp da Mil Tecidos: {LOJA['endereco']}, {LOJA['bairro']}, {LOJA['cidade']}-{LOJA['uf']}.",
          body, cur="contato.html", jsonld=[crumbs_ld(trail), LOCAL_LD])
 
 def privacidade():
@@ -749,14 +776,14 @@ def privacidade():
 <section class="phero"><div class="wrap">{crumbs(r, trail)}<h1>Política de privacidade</h1><p class="lead">Como este site trata as suas informações.</p></div></section>
 <section class="section"><div class="wrap wrap--narrow prose">
 <h2>O que o site guarda</h2>
-<p>Este site não tem cadastro nem login. A lista de orçamento e as escolhas do simulador ficam salvas apenas no seu navegador (armazenamento local), para você não perder o que montou. Você pode apagar tudo pelo botão “Limpar lista” ou limpando os dados do navegador.</p>
+<p>Este site não tem cadastro nem login. A lista de orçamento fica salva apenas no seu navegador (armazenamento local), para você não perder o que montou. As escolhas do simulador ficam no endereço da página, para você poder guardar ou compartilhar o link. Você pode apagar tudo pelo botão “Limpar lista” ou limpando os dados do navegador.</p>
 <h2>Quando você envia uma mensagem</h2>
 <p>Os formulários e o simulador não enviam dados para um servidor da loja. Eles abrem o WhatsApp ou o seu aplicativo de e-mail com a mensagem pronta. A partir daí, a conversa segue as políticas do WhatsApp ou do seu provedor de e-mail, e a Mil Tecidos usa os dados que você enviar apenas para responder e fazer o seu orçamento.</p>
 <h2>Serviços de terceiros</h2>
 <p>O site carrega fontes do Google Fonts. O mapa do Google só é carregado se você clicar em “Ver mapa da loja”. Esses serviços podem registrar o acesso conforme as próprias políticas.</p>
 <h2>Seus direitos</h2>
 <p>Para pedir acesso, correção ou exclusão de dados que você nos enviou, fale com a loja pelo e-mail <a class="red" href="mailto:{LOJA['email']}">{LOJA['email']}</a>.</p>
-<p class="small muted">Atualizada em {HOJE.strftime('%d/%m/%Y')}. Revise este texto com o responsável jurídico da loja antes de publicar.</p>
+<p class="small muted">Atualizada em {HOJE.strftime('%d/%m/%Y')}.</p>
 </div></section>"""
     page("politica-de-privacidade.html", "Política de privacidade", "Como o site da Mil Tecidos trata as suas informações.", body, jsonld=[crumbs_ld(trail)])
 
@@ -830,10 +857,8 @@ def produto(ck, it):
   <div class="shead"><div><span class="eyebrow">Veja também</span><h2 class="h-m">Mais em {e(g if related and related[0].get('grupo') == it.get('grupo') else cat_nome)}</h2></div><a class="link" href="{r}{CAT_PAGE[ck]}">Ver todos {ic("arrow")}</a></div>
   <div class="grid grid--5 rail">{''.join(card(x, ck, r) for x in related)}</div>
 </div></section>"""
-    ld = {"@context": "https://schema.org", "@type": "Product", "name": it["nome"], "image": img(it["img"]), "description": it.get("desc", ""),
-          "brand": {"@type": "Brand", "name": "Mil Tecidos"}, "category": cat_nome}
     page(url, it["nome"], f"{it['nome']}: {it.get('desc','')} Mil Tecidos, {LOJA['cidade']}.", body,
-         cur=CAT_PAGE[ck], jsonld=[crumbs_ld(trail), ld], og_img=it["img"])
+         cur=CAT_PAGE[ck], jsonld=[crumbs_ld(trail)], og_img=it["img"])  # sem ficha "Product": o Google acusa erro quando o produto não tem preço
 
 # ------------------------------------------------------------------ dados para o navegador
 def dados_js():
@@ -844,7 +869,7 @@ def dados_js():
     for k, pid in {"forro-microfibra": "forro-microfibra", "forro-oxford": "forro-oxford", "blackout-forro": "blackout-70", "blackout-separado": "cortina-voil-com-blackout"}.items():
         if pid in ALL: sim_imgs["forro:" + k] = {"img": ALL[pid][1]["img"]}
     busca = [
-        {"t": "Monte sua cortina (simulador)", "c": "Páginas", "u": "orcamento.html#simulador", "i": None, "k": "orcamento preco calcular simular", "f": 1},
+        {"t": "Monte sua cortina (simulador)", "c": "Páginas", "u": "orcamento.html#simulador", "i": None, "k": "orcamento preco valor calcular simular medida", "f": 1},
         {"t": "Cortinas sob medida", "c": "Páginas", "u": "cortinas-sob-medida.html", "i": CAT["projetos"]["itens"][4]["img"], "k": "modelos wave prega", "f": 1},
         {"t": "Cortinas prontas", "c": "Páginas", "u": "cortinas-prontas.html", "i": CAT["prontas"]["itens"][1]["img"], "k": "pronta entrega", "f": 1},
         {"t": "Tecidos", "c": "Páginas", "u": "tecidos.html", "i": "2025/03/Imagem-do-WhatsApp-de-2025-03-23-as-18.17.04_1c1e276f.jpg", "k": "metro", "f": 1},
@@ -858,10 +883,10 @@ def dados_js():
     for pid, (ck, it) in ALL.items():
         if not CAT[ck]["pagina"]:
             continue
-        busca.append({"t": it["nome"], "c": CAT_LABEL[ck], "u": f"produto/{pid}.html", "i": it["img"], "k": f"{it.get('grupo','')} {it.get('desc','')}"})
+        busca.append({"t": it["nome"], "c": CAT_LABEL[ck], "u": f"produto/{pid}.html", "i": it["img"], "k": f"{it.get('grupo','')} {it.get('desc','')} {palavras_busca(it)}".strip()})
     for n, (nome, im, g) in enumerate(CAT["junina"]["itens"]):
         busca.append({"t": nome, "c": "Festa Junina", "u": f"festa-junina.html#j-{n}", "i": im, "k": g})
-    loja_pub = {k: LOJA[k] for k in ("nome", "whatsapp", "email", "imagensBase")}
+    loja_pub = {k: LOJA[k] for k in ("nome", "whatsapp", "whatsappExibicao", "email", "endereco", "imagensBase")}
     js = ("/* gerado por build.py: não edite, edite src/dados/*.json */\n(function(M){"
           f"var B={json.dumps(BASE)};M.img=function(p){{return !p?'':/^(https?:|data:)/.test(p)?p:B+p}};"
           f"M.loja={json.dumps(loja_pub, ensure_ascii=False)};M.sim={json.dumps(SIM, ensure_ascii=False)};"
@@ -874,14 +899,15 @@ def favicon():
 
 # endereços do site antigo (WordPress) → páginas novas, para não perder visitas nem posição no Google
 REDIRECTS = [("/tecidos/", "/tecidos.html"), ("/contato/", "/contato.html"), ("/fes/", "/festa-junina.html"),
-             ("/festa-junina/", "/festa-junina.html"), ("/cortina/", "/cortinas-sob-medida.html")]
+             ("/festa-junina/", "/festa-junina.html"), ("/cortina/", "/cortinas-sob-medida.html"), ("/sobre-nos/", "/sobre.html"),
+             ("/termos-de-uso/", "/politica-de-privacidade.html"), ("/privacy-policy/", "/politica-de-privacidade.html"), ("/home/", "/")]
 HTACCESS = """# Mil Tecidos · servidor Apache (Hostinger, HostGator, Locaweb...)
 Options -Indexes
 DirectoryIndex index.html
 ErrorDocument 404 /404.html
 
 # endereços do site antigo
-""" + "\n".join(f"Redirect 301 {a} {b}" for a, b in REDIRECTS) + """
+""" + "\n".join(f"RedirectMatch 301 ^{a}?$ {b}" for a, b in REDIRECTS) + """
 
 <IfModule mod_rewrite.c>
 RewriteEngine On
