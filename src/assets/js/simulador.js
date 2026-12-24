@@ -74,15 +74,12 @@ function calcular(s){
   if (barra.preco) r.linhas.push({n: `Barra ${barra.nome}`, d: `${fm(up10(cw * mod.fator))} × ${brl(P(barra.preco))}/m`, v: up10(cw * mod.fator) * P(barra.preco)});
   const trM = up10(cw);
   r.linhas.push({n: tr.nome, d: `${fm(trM)} × ${brl(P(tr.preco))}/m`, v: trM * P(tr.preco)});
-  if (s.inst && C.instalacao) r.linhas.push({n: "Instalação", d: "por cortina", v: C.instalacao});
   r.resumo = [
     ["Modelo", `${mod.nome} · abertura ${s.abertura}`],
     ["Tecido", `${tec.nome} · ${C.cores[s.cor].nome}`, fm(mt.m)],
     ["Forro", forro && forro.tecido ? forro.nome : "Sem forro", mf ? fm(mf.m) : ""],
     ["Barra", barra.nome],
-    ["Trilho", `${tr.nome} · ${s.fixacao === "teto" ? "no teto" : "na parede"}`, fm(trM)],
-    ["Instalação", s.inst ? "Sim" : "Não"],
-    ["Medição no local", s.medicao ? "Sim" : "Não"]
+    ["Trilho", `${tr.nome} · ${s.fixacao === "teto" ? "no teto" : "na parede"}`, fm(trM)]
   ];
   if (qtd > 1) r.resumo.push(["Quantidade", `${qtd} cortinas iguais`]);
 
@@ -105,17 +102,16 @@ function resumoTexto(s, r){
     `Tecido: ${r.tec.nome} (${C.cores[s.cor].nome}) · cerca de ${fm(r.metros)}`,
     `Forro: ${r.forro.nome}${r.metrosForro ? " · " + fm(r.metrosForro) : ""}`,
     `Barra: ${r.barra.nome}`,
-    `${r.tr.nome} · ${fm(r.trilhoM)} · fixação ${s.fixacao === "parede" ? "na parede" : "no teto"}`,
-    `Instalação: ${s.inst ? "sim" : "não"} · Medição no local: ${s.medicao ? "sim" : "não"}`
+    `${r.tr.nome} · ${fm(r.trilhoM)} · fixação ${s.fixacao === "parede" ? "na parede" : "no teto"}`
   ];
   return L;
 }
 
 /* ---------- estado <-> URL ---------- */
-const KEYS = ["W","H","jw","jh","modelo","cob","alt","abertura","tecido","forro","barra","trilho","fixacao","cor","inst","medicao","qtd","ambiente"];
+const KEYS = ["W","H","jw","jh","modelo","cob","alt","abertura","tecido","forro","barra","trilho","fixacao","cor","qtd","ambiente"];
 function lerURL(base){
   const s = Object.assign({}, base), q = new URLSearchParams(location.search);
-  KEYS.forEach(k => { if (q.has(k)){ const v = q.get(k); s[k] = (k === "inst" || k === "medicao") ? v === "1" : v; } });
+  KEYS.forEach(k => { if (q.has(k))s[k] = q.get(k); });
   ["modelo","tecido","forro","barra","trilho","cor"].forEach(k => {
     const src = {modelo:C.modelos, tecido:C.tecidos, forro:C.forros, barra:C.barras, trilho:C.trilhos, cor:C.cores}[k];
     if (!src[s[k]]) s[k] = base[k];
@@ -301,10 +297,8 @@ function montar(root){
       <div class="opts">${Object.entries(C.trilhos).map(([k, o]) => optCard("trilho", k, o, {img:o.img, contain:true, sub: o.canais > 1 ? `${o.canais} cortinas` : "1 cortina", pr: pr(o.preco)})).join("")}</div>
       <p class="sim__hint" data-hint></p>
       <div class="slabel">Fixação</div>${seg("fixacao", {teto:{nome:"No teto"}, parede:{nome:"Na parede"}})}`},
-    {n:6, t:"Finalizar", body:`
+    {n:6, t:"Quantidade", body:`
       <div style="display:grid;gap:14px">
-        <label class="check"><input type="checkbox" name="inst"> <span><b>Quero instalação</b><br><small class="muted">A loja combina o valor e a data no atendimento.</small></span></label>
-        <label class="check"><input type="checkbox" name="medicao"> <span><b>Quero medição no local</b><br><small class="muted">A loja confirma o valor e o dia da visita.</small></span></label>
         <div class="field"><span>Quantas cortinas iguais a esta?</span><div class="qty"><button type="button" data-q="-1" aria-label="Menos">−</button><input name="qtd" inputmode="numeric" aria-label="Quantidade"><button type="button" data-q="1" aria-label="Mais">+</button></div></div>
       </div>`}
   ];
@@ -372,7 +366,7 @@ function montar(root){
       3: `${C.tecidos[s.tecido].nome} · ${C.cores[s.cor].nome}`,
       4: `${C.forros[s.forro].nome} · barra ${C.barras[s.barra].nome.toLowerCase()}`,
       5: `${C.trilhos[s.trilho].nome} · ${s.fixacao === "parede" ? "na parede" : "no teto"}`,
-      6: `${s.inst ? "Com" : "Sem"} instalação · ${clampQ(s.qtd)} cortina${clampQ(s.qtd) > 1 ? "s" : ""}`
+      6: `${clampQ(s.qtd)} cortina${clampQ(s.qtd) > 1 ? "s" : ""}`
     };
     Object.entries(sum).forEach(([k, v]) => { const el = $(`[data-sum="${k}"]`); if (el) el.textContent = v; });
     ["W","H","jw","jh"].forEach(k => form.querySelector(`[name="${k}"]`).setAttribute("aria-invalid", med(s[k]) ? "false" : "true"));
@@ -470,7 +464,7 @@ function rapido(el){
     s.W = el.querySelector('[name="qW"]').value; s.H = el.querySelector('[name="qH"]').value;
     s.tecido = el.querySelector('[name="qT"]').value;
     s.jw = String(Math.min(med(s.W) || 1.5, num(C.padrao.jw))).replace(".", ",");
-    const r = calcular(Object.assign({}, s, {cob: "parede", inst: false}));
+    const r = calcular(Object.assign({}, s, {cob: "parede"}));
     out.textContent = r.ok ? (C.mostrarPrecos ? brl(r.unit) : "≈ " + fm(r.metros)) : "–";
     const q = new URLSearchParams({W: s.W, H: s.H, jw: s.jw, tecido: s.tecido, cob: "parede"});
     go.href = MT.root + "orcamento.html?" + q + "#simulador";

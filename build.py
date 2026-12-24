@@ -92,11 +92,11 @@ NAV = [
     ]),
     ("Cortinas", "cortinas-sob-medida.html", "mega", [
         ("Monte sua cortina", "Simulador com envio pelo WhatsApp", "orcamento.html#simulador", "icon:calc"),
-        ("Cortinas sob medida", "Feitas na nossa oficina", "cortinas-sob-medida.html", CAT["projetos"]["itens"][4]["img"]),
+        ("Cortinas sob medida", "Com os tecidos da loja", "cortinas-sob-medida.html", CAT["projetos"]["itens"][4]["img"]),
         ("Cortinas prontas", "Pronta-entrega", "cortinas-prontas.html", CAT["prontas"]["itens"][1]["img"]),
         ("Modelos de cortina", "Wave, prega macho e americana", "cortinas-sob-medida.html#modelos", CAT["modelos"]["itens"][0]["img"]),
         ("Como medir", "Guia passo a passo", "como-medir.html", "icon:ruler"),
-        ("Trilhos e varões", "Para instalar", "acessorios.html", "2025/03/Trilho-suico-duplo.jpg"),
+        ("Trilhos e varões", "Suportes e acessórios", "acessorios.html", "2025/03/Trilho-suico-duplo.jpg"),
     ]),
     ("Acessórios", "acessorios.html", "mega", [
         ("Trilho suíço", "Simples, duplo, triplo", "acessorios.html?grupo=Trilho+su%C3%AD%C3%A7o", "2025/03/Trilho-suico-duplo.jpg"),
@@ -353,7 +353,7 @@ def home():
         ("", "Cortinas sob medida", "Wave, prega macho e americana", "cortinas-sob-medida.html", P[0]["img"]),
         ("", "Cortinas prontas", "Pronta-entrega", "cortinas-prontas.html", CAT["prontas"]["itens"][1]["img"]),
         ("", "Cama, mesa e banho", "Percal, flanela, plásticos de mesa", "cama-mesa-banho.html", IMG["percal"]),
-        ("", "Trilhos e acessórios", f"{len(CAT['acessorios']['itens'])} itens para instalar", "acessorios.html", CAT["modelos"]["itens"][0]["img"]),
+        ("", "Trilhos e acessórios", f"{len(CAT['acessorios']['itens'])} itens para a sua cortina", "acessorios.html", CAT["modelos"]["itens"][0]["img"]),
     ]
     cat_html = "".join(f'''<a class="cat {c}" href="{h}"><img src="{img(i)}" alt="" loading="lazy" decoding="async" width="800" height="800"><span class="cat__txt"><h3>{e(t)}</h3><small>{e(d)}</small></span><span class="cat__go">{ic("arrow")}</span></a>''' for c, t, d, h, i in cats)
     mini = "".join(f'''<a href="produto/{m['id']}.html" class="mini"><img src="{img(m['img'])}" alt="" loading="lazy" width="120" height="120"><span>{e(m['nome'].replace('Modelo ', ''))}</span></a>''' for m in CAT["modelos"]["itens"])
@@ -401,7 +401,7 @@ def home():
   <div class="reveal">
     <span class="eyebrow">Cortinas</span>
     <h2 class="h-l" style="margin:12px 0 16px">Precisa de cortina? A gente faz sob medida.</h2>
-    <p class="lead">Escolha o tecido aqui na loja, o modelo e o acabamento. A cortina é cortada e costurada na nossa oficina, no tamanho da sua janela. Também temos cortinas prontas.</p>
+    <p class="lead">Escolha o tecido aqui na loja, o modelo e o acabamento. A gente confecciona a cortina no tamanho da sua janela. Também temos cortinas prontas.</p>
     <div class="minis">{mini}</div>
     <div class="hero__ctas"><a class="btn" href="orcamento.html#simulador">{ic("calc")} Montar minha cortina</a><a class="btn btn--ghost" href="cortinas-prontas.html">Cortinas prontas</a></div>
   </div>
@@ -474,7 +474,7 @@ def sob_medida():
     faq = [
         ("Posso trazer meu próprio tecido para confeccionar?", "Confeccionamos as cortinas com os tecidos e acessórios comprados na nossa loja. Assim garantimos o resultado e o acabamento."),
         ("Quanto tecido vai numa cortina?", "Depende do modelo: o wave usa cerca de 2,2 vezes a largura da cortina, a prega macho 2,5 vezes e a prega americana 3 vezes. O simulador faz essa conta para você."),
-        ("Vocês medem e instalam?", "Sim, é possível pedir a medição no local e a instalação. Marque essas opções no simulador ou fale com a loja pelo WhatsApp para combinar valores e datas."),
+        ("Vocês medem e instalam?", "Não. Somos uma loja de tecidos: você tira as medidas, com a ajuda do nosso guia Como medir, e nós confeccionamos a cortina. A instalação fica por sua conta ou de um instalador da sua confiança. Trilhos, varões e suportes você encontra aqui na loja."),
         ("Quanto custa uma cortina sob medida?", "Depende do tecido, do modelo, do tamanho e dos acessórios, e tudo é conversado no atendimento. Monte a sua no simulador e envie pelo WhatsApp: a loja responde com valores e prazo."),
         ("Trilho suíço ou varão?", "O trilho suíço é discreto e obrigatório no modelo wave. O varão aparece mais e combina com cortinas de ilhós e argolas. Para voil + blackout, use trilho ou varão duplo."),
         ("Qual tecido escurece o quarto?", "O blackout. Você pode usar uma cortina de blackout separada atrás do voil (em trilho duplo) ou forrar a cortina com blackout."),
@@ -486,7 +486,7 @@ def sob_medida():
 <section class="phero phero--img"><img src="{img(P[0]['img'])}" alt="" fetchpriority="high" width="1280" height="960"><div class="wrap">
   {crumbs(r, trail)}
   <h1>Cortinas sob medida</h1>
-  <p class="lead">Escolha o tecido, o modelo e o acabamento. Nós cortamos, costuramos e entregamos a cortina pronta, no tamanho exato da sua janela.</p>
+  <p class="lead">Escolha o tecido, o modelo e o acabamento. Nós confeccionamos a cortina no tamanho da sua janela, pronta para pendurar.</p>
   <div class="phero__ctas"><a class="btn" href="orcamento.html#simulador">{ic("calc")} Montar minha cortina</a><a class="btn btn--light" href="como-medir.html">{ic("ruler")} Como medir</a></div>
 </div></section>
 <section class="section" id="modelos"><div class="wrap">
@@ -506,12 +506,12 @@ def sob_medida():
   <div class="gallery" data-galeria>{galeria}</div>
 </div></section>
 <section class="section section--linen"><div class="wrap">
-  <div class="shead shead--center"><span class="eyebrow eyebrow--plain">Como funciona</span><h2 class="h-l">Da escolha do tecido à janela pronta</h2></div>
+  <div class="shead shead--center"><span class="eyebrow eyebrow--plain">Como funciona</span><h2 class="h-l">Da escolha do tecido à cortina pronta</h2></div>
   <div class="steps reveal-stagger">
     <div class="step"><h3>Escolha</h3><p>Tecido, cor e modelo, no site ou na loja. Considere textura, transparência e quanto de luz você quer.</p></div>
-    <div class="step"><h3>Medida</h3><p>Meça a parede e a janela com o nosso guia ou peça a medição no local.</p></div>
+    <div class="step"><h3>Medida</h3><p>Você mede a parede e a janela com a ajuda do nosso guia. Na dúvida, mande uma foto pelo WhatsApp.</p></div>
     <div class="step"><h3>Confecção</h3><p>Corte, costura, pregas e barra feitos sob medida, para um caimento perfeito.</p></div>
-    <div class="step"><h3>Instalação</h3><p>Trilho suíço ou varão no teto ou na parede, com os acessórios certos.</p></div>
+    <div class="step"><h3>Pronta para pendurar</h3><p>A cortina fica pronta para você colocar no trilho ou no varão. Suportes e acessórios também estão aqui na loja.</p></div>
   </div>
 </div></section>
 <section class="section"><div class="wrap wrap--narrow">
@@ -556,7 +556,7 @@ def tecidos():
     <div class="lg"><div class="lg__bar"><i style="width:65%"></i></div><h3>Pouca luz</h3><p>Jacquard, tecido decoração e veludo. Encorpados, reduzem bastante a luz e a visão de fora.</p></div>
     <div class="lg"><div class="lg__bar"><i style="width:92%"></i></div><h3>Escurecer</h3><p>Blackout 70% de vedação, sozinho, como forro ou como segunda cortina atrás do voil.</p></div>
   </div>
-  <p class="small muted" style="margin-top:14px">Mesmo com blackout, pode entrar luz pelas laterais e por cima da cortina. Por isso indicamos sobra lateral e instalação perto do teto.</p>
+  <p class="small muted" style="margin-top:14px">Mesmo com blackout, pode entrar luz pelas laterais e por cima da cortina. Por isso indicamos sobra lateral e trilho perto do teto.</p>
 </div></section>"""
     cmb = f"""<section class="section section--linen" id="cama-mesa-banho"><div class="wrap split">
   <div class="split__img reveal"><img src="{img('2025/04/Imagem-do-WhatsApp-de-2025-04-04-as-10.27.01_395bcbdf.jpg')}" alt="Rolos de tecido percal" loading="lazy" width="1600" height="1200"></div>
@@ -631,7 +631,7 @@ def orcamento():
 </div></section>
 <section class="section section--tight" id="simulador"><div class="wrap">{simulador_html(r, "1")}</div></section>
 <section class="section section--tight"><div class="wrap"><div class="grid grid--3">
-  <div class="lg">{ic("ruler").replace('<svg', '<svg style="width:30px;height:30px;color:var(--red)"')}<h3>Não tem a medida?</h3><p>Marque “medição no local” no passo 6 e a loja combina a visita com você.</p></div>
+  <div class="lg">{ic("ruler").replace('<svg', '<svg style="width:30px;height:30px;color:var(--red)"')}<h3>Não tem a medida?</h3><p>São quatro medidas com a trena. Siga o guia <a class="red" href="como-medir.html">Como medir</a>.</p></div>
   <div class="lg">{ic("list").replace('<svg', '<svg style="width:30px;height:30px;color:var(--red)"')}<h3>Mais de uma janela?</h3><p>Adicione cada cortina à lista, mude as medidas e adicione a próxima.</p></div>
   <div class="lg">{ic("chat").replace('<svg', '<svg style="width:30px;height:30px;color:var(--red)"')}<h3>Prefere conversar?</h3><p><a class="red" data-wa-msg="Olá! Quero ajuda para escolher minha cortina.">Fale com a loja no WhatsApp</a> e mande uma foto da janela.</p></div>
 </div></div></section>"""
@@ -643,12 +643,12 @@ def como_medir():
     r = ""
     trail = [("Início", "index.html"), ("Como medir", None)]
     d1 = """<svg viewBox="0 0 420 300" role="img" aria-label="Medindo a largura e a altura da parede"><rect x="40" y="20" width="340" height="230" fill="#f3eee6" stroke="#d9d3c8"/><rect x="40" y="250" width="340" height="26" fill="#c79d73"/><rect x="150" y="80" width="120" height="100" fill="#d7ebf7" stroke="#cfc8bd" stroke-width="4"/><line x1="210" y1="80" x2="210" y2="180" stroke="#fff" stroke-width="4"/><g stroke="#dc1f27" stroke-width="2.5"><line x1="40" y1="292" x2="380" y2="292"/><line x1="40" y1="285" x2="40" y2="299"/><line x1="380" y1="285" x2="380" y2="299"/><line x1="20" y1="20" x2="20" y2="250"/><line x1="13" y1="20" x2="27" y2="20"/><line x1="13" y1="250" x2="27" y2="250"/></g><text x="210" y="288" text-anchor="middle" font-size="15" font-weight="700" fill="#dc1f27" font-family="sans-serif">largura da parede</text><text transform="translate(34 135) rotate(-90)" text-anchor="middle" font-size="15" font-weight="700" fill="#dc1f27" font-family="sans-serif">altura</text></svg>"""
-    d2 = """<svg viewBox="0 0 420 300" role="img" aria-label="Sobra lateral e altura de instalação"><rect x="20" y="20" width="380" height="250" fill="#f3eee6" stroke="#d9d3c8"/><rect x="150" y="90" width="120" height="100" fill="#d7ebf7" stroke="#cfc8bd" stroke-width="4"/><rect x="110" y="40" width="200" height="6" rx="3" fill="#9e978c"/><path d="M112 46h60c-4 70-2 150 4 222h-64z" fill="#efe6d6" stroke="#d6c9b2"/><path d="M308 46h-60c4 70 2 150-4 222h64z" fill="#efe6d6" stroke="#d6c9b2"/><g stroke="#dc1f27" stroke-width="2.5"><line x1="110" y1="210" x2="150" y2="210"/><line x1="270" y1="210" x2="310" y2="210"/><line x1="330" y1="46" x2="330" y2="90"/></g><text x="130" y="232" text-anchor="middle" font-size="13" font-weight="700" fill="#dc1f27" font-family="sans-serif">15–20 cm</text><text x="290" y="232" text-anchor="middle" font-size="13" font-weight="700" fill="#dc1f27" font-family="sans-serif">15–20 cm</text><text x="340" y="72" font-size="13" font-weight="700" fill="#dc1f27" font-family="sans-serif">10–20 cm</text></svg>"""
+    d2 = """<svg viewBox="0 0 420 300" role="img" aria-label="Sobra lateral e altura do trilho"><rect x="20" y="20" width="380" height="250" fill="#f3eee6" stroke="#d9d3c8"/><rect x="150" y="90" width="120" height="100" fill="#d7ebf7" stroke="#cfc8bd" stroke-width="4"/><rect x="110" y="40" width="200" height="6" rx="3" fill="#9e978c"/><path d="M112 46h60c-4 70-2 150 4 222h-64z" fill="#efe6d6" stroke="#d6c9b2"/><path d="M308 46h-60c4 70 2 150-4 222h64z" fill="#efe6d6" stroke="#d6c9b2"/><g stroke="#dc1f27" stroke-width="2.5"><line x1="110" y1="210" x2="150" y2="210"/><line x1="270" y1="210" x2="310" y2="210"/><line x1="330" y1="46" x2="330" y2="90"/></g><text x="130" y="232" text-anchor="middle" font-size="13" font-weight="700" fill="#dc1f27" font-family="sans-serif">15–20 cm</text><text x="290" y="232" text-anchor="middle" font-size="13" font-weight="700" fill="#dc1f27" font-family="sans-serif">15–20 cm</text><text x="340" y="72" font-size="13" font-weight="700" fill="#dc1f27" font-family="sans-serif">10–20 cm</text></svg>"""
     body = f"""
 <section class="phero"><div class="wrap">
   {crumbs(r, trail)}
   <h1>Como medir para cortina</h1>
-  <p class="lead">Quatro medidas e alguns cuidados. Se preferir, peça a medição no local.</p>
+  <p class="lead">Quatro medidas e alguns cuidados para acertar o tamanho da sua cortina.</p>
 </div></section>
 <section class="section"><div class="wrap">
   <div class="split">
@@ -658,7 +658,7 @@ def como_medir():
       <p class="muted">Se houver sanca, cortineiro ou rebaixo de gesso, meça a partir dele.</p></div>
   </div>
   <div class="split" style="margin-top:clamp(40px,6vw,80px)">
-    <div class="reveal prose"><span class="eyebrow">Passo 3 e 4</span><h2 class="h-m" style="margin:10px 0 12px">Sobras e instalação</h2>
+    <div class="reveal prose"><span class="eyebrow">Passo 3 e 4</span><h2 class="h-m" style="margin:10px 0 12px">Sobras e altura do trilho</h2>
       <ul><li><b>Sobra lateral:</b> deixe de 15 a 20 cm para cada lado da janela, para a cortina não tampar o vidro quando aberta e vedar melhor a luz.</li><li><b>Altura do trilho:</b> no teto ou de 10 a 20 cm acima da janela. Quanto mais perto do teto, mais alto o ambiente parece.</li><li><b>Até o chão:</b> a cortina fica cerca de 1 cm acima do piso.</li></ul>
       <p><a class="btn" href="orcamento.html#simulador">{ic("calc")} Colocar no simulador</a></p></div>
     <div class="reveal" style="background:#fff;border:1px solid var(--line);border-radius:var(--r-l);padding:20px">{d2}</div>
