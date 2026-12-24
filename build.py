@@ -205,7 +205,7 @@ def page(path, title, desc, body, cur="", scripts=("app",), jsonld=None, og_img=
     doc = f"""<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8">{BASE_404 if path == "404.html" else ""}
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{e(full_title)}</title>
 <meta name="description" content="{e(desc)}">
@@ -242,6 +242,8 @@ def page(path, title, desc, body, cur="", scripts=("app",), jsonld=None, og_img=
     PAGES.append(path)
 
 PAGES = []
+# a página 404 abre em qualquer endereço, então precisa saber onde fica a raiz do site
+BASE_404 = """<script>document.write('<base href="'+(/github\\.io$/.test(location.hostname)?'/'+location.pathname.split('/')[1]+'/':'/')+'">')</script>"""
 
 # ------------------------------------------------------------------ componentes
 def crumbs(r, trail):
@@ -881,9 +883,12 @@ ErrorDocument 404 /404.html
 # endereços do site antigo
 """ + "\n".join(f"Redirect 301 {a} {b}" for a, b in REDIRECTS) + """
 
-# endereços sem .html (ex.: /tecidos abre tecidos.html)
 <IfModule mod_rewrite.c>
 RewriteEngine On
+# www.miltecidos.com.br vai para miltecidos.com.br, como no site antigo
+RewriteCond %{HTTP_HOST} ^www\\.(.+)$ [NC]
+RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
+# endereços sem .html (ex.: /tecidos abre tecidos.html)
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME}.html -f
 RewriteRule ^(.+?)/?$ $1.html [L]

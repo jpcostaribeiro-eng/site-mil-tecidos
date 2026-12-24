@@ -53,7 +53,15 @@ No plano gratuito, o repositório precisa ser **público**.
 
 **Jeito automático (recomendado):** suba **o projeto inteiro** (`build.py`, `src/`, `tools/`, `.github/` e este arquivo; a pasta `dist/` não precisa). Em *Settings → Pages*, escolha *Source: GitHub Actions*. A partir daí, toda vez que alguém editar um arquivo pelo próprio site do GitHub (por exemplo, um tecido em `src/dados/catalogo.json`), o site é gerado e publicado sozinho em cerca de 1 minuto, sem precisar de Python no computador. Se a pasta `.github` não subir junto, crie o arquivo pelo GitHub em *Add file → Create new file* com o nome `.github/workflows/publicar.yml` e cole o conteúdo do arquivo de mesmo nome deste projeto.
 
-**Domínio próprio:** em *Settings → Pages → Custom domain*, coloque `www.miltecidos.com.br` e ajuste o DNS no provedor do domínio conforme o GitHub indicar. Antes disso, rode o `tools/otimizar-imagens.py`, porque ao trocar o domínio o WordPress antigo (e as fotos dele) deixa de responder.
+**Site oficial:** use o GitHub Pages só para mostrar e testar. As regras dele não permitem hospedar o site de um negócio. O domínio e o e-mail da loja estão na Hostinger: publique lá.
+
+### Hostinger (site oficial)
+
+1. Faça um backup do site atual (arquivos e banco de dados).
+2. No Gerenciador de Arquivos, crie uma pasta `site-antigo` **fora** da `public_html` e mova para ela tudo o que está na `public_html`, **menos** a pasta `wp-content/uploads` (as fotos do site novo vêm dela).
+3. Envie o conteúdo da pasta `dist/` (ou o zip pronto) para a `public_html` e extraia ali. O `index.html` e o `.htaccess` têm que ficar direto dentro da `public_html`.
+4. Não mexa no DNS nem nos registros de e-mail.
+5. Para voltar atrás, apague os arquivos novos e mova os da `site-antigo` de volta.
 
 ### Fotos: atenção ao trocar o WordPress
 
